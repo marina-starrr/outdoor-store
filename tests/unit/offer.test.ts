@@ -1,79 +1,62 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import OfferContent, { offerSections } from "../../app/components/OfferContent";
-import { RETURN_DAYS, paymentOptions } from "../../app/components/cart-logic";
+import OfferContent, { OFFER_EDITION, offerSections } from "../../app/components/OfferContent";
+import { paymentOptions } from "../../app/components/cart-logic";
+import { contacts } from "../../app/components/data";
 import { SELLER, sellerCodeLabel, sellerTitle, type Seller } from "../../app/lib/seller";
 
 /*
- * Публічна оферта: реквізити продавця й умови беруться з тих самих даних,
- * що й решта сайту, а без реквізитів сторінки й посилань на неї немає.
+ * Публічна оферта — текст договору власника (редакція від 29.11.2026) з його
+ * реквізитами. Перевіряємо, що реквізити справжні й ті самі, що в договорі,
+ * і що умови в оферті не розходяться з тим, що пропонує сайт.
  */
-
-const fop: Seller = { kind: "fop", name: "Тестенко Ірина Петрівна", code: "1234567890", address: "м. Полтава, вул. Тестова, 1" };
-const tov: Seller = { kind: "tov", name: "ТОВ «Тест Кемпінг»", code: "12345678", address: "м. Київ, вул. Тестова, 2", iban: "UA213223130000026007233566001", bank: "АТ «Тестбанк»" };
 
 const render = (seller: Seller) => renderToStaticMarkup(createElement(OfferContent, { seller }));
 
 describe("публічна оферта", () => {
-  it("поки реквізитів немає — оферта вимкнена (сторінка 404, посилань немає)", () => {
-    // Вигаданих реквізитів на сайті бути не повинно: SELLER заповнюється лише справжніми даними власника
-    expect(SELLER).toBeNull();
+  it("реквізити продавця — з договору власника", () => {
+    expect(SELLER).toMatchObject({
+      kind: "fop",
+      name: "Денісов Олександр Васильович",
+      code: "3008816430",
+      address: "12402, Житомирська обл., Житомирський р-н, с. Оліївка, вул. Рихліка Євгена, буд. 11а, корп. 3, кв. 112",
+    });
+    expect(sellerTitle(SELLER!)).toBe("ФОП Денісов Олександр Васильович");
+    expect(sellerCodeLabel(SELLER!)).toBe("РНОКПП");
+    expect(OFFER_EDITION).toBe("29 листопада 2026");
   });
 
-  it("ФОП: ПІБ з префіксом і РНОКПП", () => {
-    expect(sellerTitle(fop)).toBe("ФОП Тестенко Ірина Петрівна");
-    expect(sellerCodeLabel(fop)).toBe("РНОКПП");
-    const html = render(fop);
-    expect(html).toContain("ФОП Тестенко Ірина Петрівна");
-    expect(html).toContain("1234567890");
-    expect(html).toContain("м. Полтава, вул. Тестова, 1");
-    expect(html).not.toContain("IBAN");
+  it("розділ 9: реквізити й контакти — ті самі, що на сайті й у договорі", () => {
+    const html = render(SELLER!);
+    expect(html).toContain("ФОП Денісов Олександр Васильович");
+    expect(html).toContain("3008816430");
+    expect(html).toContain("с. Оліївка, вул. Рихліка Євгена, буд. 11а, корп. 3, кв. 112");
+    // Телефон у договорі — +38 (063) 895-22-80: має збігатися з телефоном на сайті
+    expect(contacts.phoneIntl).toBe("+380638952280");
+    expect(html).toContain(contacts.phone);
+    expect(html).toContain("familycamping.ua@gmail.com");
   });
 
-  it("ТОВ: назва без префікса, ЄДРПОУ і рахунок", () => {
-    expect(sellerTitle(tov)).toBe("ТОВ «Тест Кемпінг»");
-    expect(sellerCodeLabel(tov)).toBe("Код ЄДРПОУ");
-    const html = render(tov);
-    expect(html).toContain("Код ЄДРПОУ");
-    expect(html).toContain("UA213223130000026007233566001");
-  });
-
-  it("умови повернення сховані, поки власник не ввімкне (NEXT_PUBLIC_RETURNS=1)", () => {
-    const saved = process.env.NEXT_PUBLIC_RETURNS;
-    try {
-      delete process.env.NEXT_PUBLIC_RETURNS;
-      let html = render(fop);
-      expect(html).not.toContain("Обмін і повернення");
-      expect(html).not.toContain('href="/returns"');
-      expect(offerSections().map((s) => s.id)).not.toContain("returns");
-
-      process.env.NEXT_PUBLIC_RETURNS = "1";
-      html = render(fop);
-      expect(html).toContain(`${RETURN_DAYS} днів`);
-      expect(html).toContain('href="/returns"');
-      expect(offerSections().map((s) => s.id)).toContain("returns");
-    } finally {
-      if (saved === undefined) delete process.env.NEXT_PUBLIC_RETURNS;
-      else process.env.NEXT_PUBLIC_RETURNS = saved;
-    }
-  });
-
-  it("умови збігаються з рештою сайту: оплата, відправка, безкоштовна доставка", () => {
-    const html = render(fop);
-    for (const o of paymentOptions) expect(html).toContain(o.title);
-    // Накладений платіж: оплата при отриманні готівкою або карткою
+  it("умови оферти збігаються з сайтом: оплата, відправка до 14:00, склад партнера, повернення 14 днів", () => {
+    const html = render(SELLER!);
+    // Ті самі способи оплати, що в кошику
+    expect(paymentOptions.map((o) => o.id).sort()).toEqual(["cod", "invoice"]);
+    expect(html).toContain("оплата на рахунок");
+    expect(html).toContain("накладений платіж");
     expect(html).toContain("готівкою або карткою");
-    expect(html).toMatch(/будні.*14:00/);
-    // Вимкнені способи оплати (картка, частинами) в оферті не обіцяємо
-    expect(html).not.toContain("Карткою онлайн");
-    // Доставка — за тарифами перевізника, без безкоштовної доставки
+    expect(html).toContain("Товар бронюється на 3 календарні дні");
+    expect(html).toContain("Замовлення, оформлені до 14:00 у робочі дні, відправляються того ж дня");
+    expect(html).toContain("Товари зі складу партнера:");
     expect(html).toContain("за тарифами перевізника");
-    expect(html).not.toMatch(/безкоштовн/i);
+    expect(html).toContain("14 (чотирнадцяти) календарних днів");
+    // Оплати карткою онлайн на сайті немає — оферта її й не обіцяє
+    expect(html).not.toContain("Карткою онлайн");
   });
 
-  it("зміст посилається на кожен розділ", () => {
-    const html = render(fop);
+  it("зміст посилається на кожен з 9 розділів", () => {
+    const html = render(SELLER!);
+    expect(offerSections()).toHaveLength(9);
     for (const s of offerSections()) {
       expect(html).toContain(`href="#${s.id}"`);
       expect(html).toContain(`id="${s.id}"`);

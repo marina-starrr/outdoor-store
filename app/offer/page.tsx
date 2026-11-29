@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import InfoLayout from "../components/InfoLayout";
-import OfferContent from "../components/OfferContent";
+import OfferContent, { OFFER_EDITION } from "../components/OfferContent";
 import { SELLER, sellerTitle } from "../lib/seller";
 
 export const metadata: Metadata = {
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   description: "Договір публічної оферти інтернет-магазину Family Camping: оформлення замовлення, оплата, доставка, повернення, реквізити продавця.",
 };
 
-/** Дата поточної редакції — змінюйте разом з текстом оферти */
-const UPDATED = "18 листопада 2026";
+/** Дата поточної редакції — з тексту оферти (OfferContent) */
+const UPDATED = OFFER_EDITION;
 
 export default function OfferPage() {
   // Без реквізитів продавця оферта неповна — сторінки поки немає (див. app/lib/seller.ts)

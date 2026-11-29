@@ -100,12 +100,17 @@ test.describe("SEO", () => {
     expect(violations).toEqual([]);
   });
 
-  test("оферта: поки немає реквізитів продавця — 404 і посилань немає", async ({ page, request }) => {
-    expect((await request.get("/offer")).status()).toBe(404);
-    await page.goto("/delivery");
-    await expect(page.locator("a[href='/offer']")).toHaveCount(0);
+  test("оферта: сторінка з текстом договору, реквізити у футері, посилання при оформленні й у sitemap", async ({ page, request }) => {
+    expect((await request.get("/offer")).status()).toBe(200);
+    await page.goto("/offer");
+    await expect(page.locator("main")).toContainText("Редакція від «29» листопада 2026 року");
+    await expect(page.locator("#seller")).toContainText("ФОП Денісов Олександр Васильович");
+    await expect(page.locator("#seller")).toContainText("с. Оліївка");
+    // Реквізити продавця у футері (Закон «Про електронну комерцію»)
+    await expect(page.getByTestId("seller")).toContainText("РНОКПП 3008816430");
+    await expect(page.locator("footer").getByRole("link", { name: "Публічна оферта" })).toHaveAttribute("href", "/offer");
     const sitemap = await (await request.get("/sitemap.xml")).text();
-    expect(sitemap).not.toContain("/offer");
+    expect(sitemap).toContain("/offer");
   });
 
   test("головна: ціни «від … ₴» у категоріях — з каталогу", async ({ page }) => {

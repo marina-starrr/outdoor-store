@@ -36,6 +36,7 @@ test.describe("контакти", () => {
   test("графік — цілодобово, адреси немає", async ({ page }) => {
     await page.goto("/contacts");
     await expect(page.getByText("Цілодобово, 24/7")).toBeVisible();
-    await expect(page.getByText(/вул\./)).toHaveCount(0);
+    // Адреси магазину немає (лише онлайн); адреса ФОП є тільки в реквізитах у футері — цього вимагає закон
+    await expect(page.locator("main").getByText(/вул\./)).toHaveCount(0);
   });
 });
