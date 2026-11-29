@@ -485,7 +485,8 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
     );
   });
 
-  if (changed) await invalidateCatalog();
+  // Щогодинне оновлення — у фоні: відвідувачі не чекають перебудови сторінок
+  if (changed) await invalidateCatalog("background");
   await sendMails(mails);
   return result;
 }
