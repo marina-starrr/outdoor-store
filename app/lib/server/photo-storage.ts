@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { dataDir, isTestDatabase } from "./db";
+import { dataDir, isTestDatabase, usesRemoteDatabase } from "./db";
 import { isHosted } from "./hosting";
 
 /*
@@ -37,8 +37,13 @@ type Mode = "supabase" | "local" | null;
 function mode(): Mode {
   if (isTestDatabase()) return "local";
   if (supabaseUrl() && supabaseKey()) return "supabase";
-  // На хостингу диск не зберігається — без Supabase завантаження вимкнене
-  return isHosted() ? null : "local";
+  /*
+   * На хостингу диск не зберігається — без Supabase завантаження вимкнене.
+   * Так само локальний запуск із живою базою (POSTGRES_URL у .env.local) без ключа сховища:
+   * інакше в живу базу потрапили б адреси файлів з цього комп'ютера (знімок каталогу,
+   * фото, сертифікати), яких на сайті немає
+   */
+  return isHosted() || usesRemoteDatabase() ? null : "local";
 }
 
 /** Чи можна завантажувати файли (інакше адмінка пропонує посилання) */

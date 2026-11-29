@@ -152,6 +152,9 @@ const embeddedMode = () => !!process.env.FC_DATA_DIR || !remoteUrl();
  */
 export const seedsCatalog = () => embeddedMode() && process.env.FC_NO_SEED !== "1";
 
+/** Підключена зовнішня база (Supabase), а не вбудована */
+export const usesRemoteDatabase = () => !embeddedMode();
+
 /** Працює окрема тимчасова тестова база (не Supabase і не локальна .data) */
 export const isTestDatabase = () => !!process.env.FC_DATA_DIR && !isHosted();
 
