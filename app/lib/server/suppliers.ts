@@ -336,6 +336,8 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
 
   const result: SyncResult = { created: 0, updated: 0, outOfStock: 0, noPhoto: 0, skippedUnmapped: 0, skippedNotInStock: 0 };
   const mails: Mail[] = [];
+  /** Чи змінились товари: без змін каталог не скидається (кожне скидання — новий знімок і ~2 МБ трафіку бази) */
+  let changed = false;
 
   /*
    * Пакетами: сервер сайту й база можуть бути на різних континентах, тож
@@ -467,6 +469,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
         [jsonb(created.map((p) => ({ ...p, description: p.description ?? null, on_request: !!p.onRequest }))), id],
       );
     for (const e of events) await productEvents(q, e.after, snapshot(e.before), mails);
+    changed = changes.length + brandFixes.length + photoUpdates.length + created.length > 0;
 
     const message =
       `Додано ${result.created}, оновлено ${result.updated}, закінчилось ${result.outOfStock}` +
@@ -482,7 +485,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
     );
   });
 
-  await invalidateCatalog();
+  if (changed) await invalidateCatalog();
   await sendMails(mails);
   return result;
 }

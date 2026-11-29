@@ -72,6 +72,7 @@ const create = async (offers: Offer[]) => {
   return r.data.supplier as { id: string; categoryMap: Record<string, string>; feedCategories: { id: string; inStock: number }[] };
 };
 const sync = (id: string) => call(withId(supplierSync.POST, { id }), { cookie: admin });
+const catalogVersion = async () => Number((await dbQuery("select version from catalog_snapshot where id = 1"))[0]?.version ?? 0);
 const bySku = async (sku: string) => (await dbQuery("select * from products where supplier_sku = $1", [sku]))[0];
 
 describe("читання файлу постачальника", () => {
@@ -279,8 +280,19 @@ describe("постачальники в адмін-панелі", () => {
     expect((await bySku("UP3")).stock).toBe(0);
     expect((await bySku("UP4")).stock).toBe(1);
 
-    // Повторне оновлення без змін — нічого не робить
+    // Повторне оновлення без змін — нічого не робить і не скидає каталог (кожне скидання — трафік бази)
+    const before = await catalogVersion();
     expect((await sync(s.id)).data.result).toMatchObject({ created: 0, updated: 0, outOfStock: 0 });
+    expect(await catalogVersion()).toBe(before);
+
+    // Справжня зміна — каталог скидається
+    serveFeed(yml([
+      { id: "UP1", price: 560, stock: 7, cat: "7" },
+      { id: "UP2", price: 800, stock: 0, cat: "7" },
+      { id: "UP4", price: 300, stock: 1, cat: "7" },
+    ]));
+    await sync(s.id);
+    expect(await catalogVersion()).toBe(before + 1);
   });
 
   it("заглушку замінюють фото, щойно постачальник їх додав; власні фото власника не чіпаються", async () => {
@@ -405,8 +417,11 @@ describe("постачальники в адмін-панелі", () => {
     await dbQuery("update products set images = $2::jsonb where supplier_sku = $1", ["CP2", JSON.stringify(["/api/uploads/own-photo-1600.webp"])]);
     // Друге фото CP1 недоступне — лишається з адресою постачальника
     vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.endsWith("CP1-1.jpeg") ? new Response("no", { status: 404 }) : new Response(jpeg))));
+    const version = await catalogVersion();
     const result = await copySupplierPhotos(Date.now() + 30_000);
     expect(result.photos).toBeGreaterThanOrEqual(1);
+    // Адреси фото не скидають каталог: фото постачальника й далі показуються, копії — з наступною зміною
+    expect(await catalogVersion()).toBe(version);
     const cp1 = await bySku("CP1");
     expect(cp1.images[0]).toMatch(/^\/api\/uploads\/sp-[0-9a-f]{24}-1600\.webp$/);
     expect(cp1.images[1]).toBe("https://supplier.example/img/CP1-1.jpeg");

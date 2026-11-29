@@ -2,7 +2,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { PLACEHOLDER_PHOTO, UPLOAD_FULL, UPLOAD_SMALL, isUploadedPhoto } from "../../components/photo";
-import { invalidateCatalog } from "./catalog";
 import { jsonb, sql } from "./db";
 import { savePhoto, uploadsEnabled } from "./photo-storage";
 
@@ -119,6 +118,10 @@ export async function copySupplierPhotos(deadline: number): Promise<PhotoCopyRes
   // Скільки товарів ще чекають (без тих, де фото не скопіювалось у цьому запуску)
   result.left = pending.filter((r) => (r.images ?? []).some((src) => isForeign(src) && !failedUrls.has(src))).length - result.products;
   if (result.left < 0) result.left = 0;
-  if (result.products) await invalidateCatalog();
+  /*
+   * Каталог не скидаємо: щогодинне скидання заради адрес фото давало новий знімок
+   * (~2 МБ трафіку бази) і перебудову всіх сторінок. Фото постачальника й далі
+   * показуються, а наші копії потраплять у знімок з найближчою справжньою зміною товарів
+   */
   return result;
 }
