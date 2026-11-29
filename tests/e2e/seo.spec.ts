@@ -116,7 +116,10 @@ test.describe("SEO", () => {
     await expect(page.locator("#seller")).toContainText("с. Оліївка");
     // Реквізити продавця у футері (Закон «Про електронну комерцію»)
     await expect(page.getByTestId("seller")).toContainText("РНОКПП 3008816430");
-    await expect(page.locator("footer").getByRole("link", { name: "Публічна оферта" })).toHaveAttribute("href", "/offer");
+    // У футері двічі: у колонці «Покупцям» і в нижній смужці поруч з реквізитами
+    const offerLinks = page.locator("footer").getByRole("link", { name: "Публічна оферта" });
+    await expect(offerLinks).toHaveCount(2);
+    for (const link of await offerLinks.all()) await expect(link).toHaveAttribute("href", "/offer");
     const sitemap = await (await request.get("/sitemap.xml")).text();
     expect(sitemap).toContain("/offer");
   });

@@ -56,6 +56,7 @@ export default function SiteFooter() {
             <Link href="/delivery">Доставка і оплата</Link>
             <Link href="/orders/track">Де моє замовлення?</Link>
             {returnsInfoEnabled() && <Link href="/returns">Обмін і повернення</Link>}
+            {SELLER && <Link href="/offer">Публічна оферта</Link>}
             <Link href="/favorites">Обране</Link>
             <Link href="/compare">Порівняння товарів</Link>
             <Link href="/contacts">Контакти</Link>
