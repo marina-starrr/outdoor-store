@@ -50,6 +50,14 @@ test.describe("SEO", () => {
     // Зауваження Search Console: категорія лише з довідника Google (не передаємо), доставка — по Україні
     const product = ld.flatMap((s) => [JSON.parse(s)].flat()).find((x) => x["@type"] === "Product");
     expect(product.category).toBeUndefined();
+    // Умови повернення для Google — з оферти: 14 днів поштою, зворотна доставка за рахунок покупця
+    expect(product.offers.hasMerchantReturnPolicy).toMatchObject({
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "UA",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 14,
+      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+    });
     expect(product.offers.shippingDetails).toMatchObject({
       "@type": "OfferShippingDetails",
       shippingDestination: { addressCountry: "UA" },

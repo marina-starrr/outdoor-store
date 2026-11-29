@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "../../app/components/catalog-data";
-import { returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
+import { isNonReturnable, returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
 
 /* Київ узимку — UTC+2: 14:00 за Києвом = 12:00 UTC */
 const kyiv = (iso: string) => new Date(`${iso}+02:00`);
@@ -40,7 +40,23 @@ describe("ціни з копійками", () => {
 });
 
 describe("обмін і повернення", () => {
-  it("за замовчуванням сховано", () => {
-    expect(returnsInfoEnabled()).toBe(false);
+  it("за замовчуванням показується (умови з оферти); NEXT_PUBLIC_RETURNS=0 — сховати", () => {
+    const saved = process.env.NEXT_PUBLIC_RETURNS;
+    try {
+      delete process.env.NEXT_PUBLIC_RETURNS;
+      expect(returnsInfoEnabled()).toBe(true);
+      process.env.NEXT_PUBLIC_RETURNS = "0";
+      expect(returnsInfoEnabled()).toBe(false);
+    } finally {
+      if (saved === undefined) delete process.env.NEXT_PUBLIC_RETURNS;
+      else process.env.NEXT_PUBLIC_RETURNS = saved;
+    }
+  });
+
+  it("не повертаються як товар належної якості: білизна, шкарпетки, рукавички, аерозолі (оферта, п. 6.2)", () => {
+    for (const name of ["Термобілизна Ranger Active (L)", "Шкарпетки термо FR (бамбук) р.39-41", "Перчатки флісові Ranger піксель", "Газовий балон 450 г", "Просочення для намету, спрей"])
+      expect(isNonReturnable({ name }), name).toBe(true);
+    for (const name of ["Намет Ranger Scout 3", "Браслет-репелент Ranger", "Шапка флісова Ranger олива 55-57", "Термос Ranger Expert 0,9 L"])
+      expect(isNonReturnable({ name }), name).toBe(false);
   });
 });

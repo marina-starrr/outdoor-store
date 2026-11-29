@@ -14,7 +14,8 @@ import {
   productUrl,
 } from "../../../components/product-details";
 import { primaryVariant, variantGroups } from "../../../components/product-variants";
-import { SHIP_CUTOFF_HOUR } from "../../../components/shop-config";
+import { SHIP_CUTOFF_HOUR, isNonReturnable, returnsInfoEnabled } from "../../../components/shop-config";
+import { RETURN_DAYS } from "../../../components/cart-logic";
 import { getProductDescription, getPublicCatalog } from "../../../lib/server/catalog";
 import { absoluteUrl, SITE_NAME } from "../../../lib/site";
 
@@ -108,6 +109,24 @@ async function ProductContent({ params }: Pick<PageProps<"/catalog/[slug]/[id]">
       availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       // Доставка: по Україні, відправка в будні (до 14:00 — того ж дня), у дорозі 1–5 днів.
       // Вартість — за тарифами перевізника, тож shippingRate не вказуємо
+      // Повернення — за розділом 6 оферти: 14 днів поштою, зворотну доставку оплачує покупець;
+      // білизна, рукавички, аерозолі — без повернення як товару належної якості
+      ...(returnsInfoEnabled() && {
+        hasMerchantReturnPolicy: isNonReturnable(product)
+          ? {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "UA",
+              returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+            }
+          : {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "UA",
+              returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+              merchantReturnDays: RETURN_DAYS,
+              returnMethod: "https://schema.org/ReturnByMail",
+              returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+            },
+      }),
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "UA" },

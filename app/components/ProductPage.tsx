@@ -10,7 +10,7 @@ import { useLists } from "./Lists";
 import { useNotifications } from "./Notifications";
 import RecentlyViewed, { useTrackView } from "./RecentlyViewed";
 import { RETURN_DAYS, SHIPPING_BY_CARRIER, deliveryOptions, dispatchText, maxQtyFor, paymentOptions } from "./cart-logic";
-import { SHIP_CUTOFF_HOUR, returnsInfoEnabled, shipDay } from "./shop-config";
+import { RETURN_DAYS_TEXT, SHIP_CUTOFF_HOUR, isNonReturnable, returnsInfoEnabled, shipDay } from "./shop-config";
 import { collapseVariants, variantDimTitle, variantGroups, variantOptions, variantValue } from "./product-variants";
 import { ShippingNote } from "./cart-ui";
 import ChatButton from "./ChatButton";
@@ -333,11 +333,16 @@ export default function ProductPage({ product }: { product: Product }) {
               )}
 
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <Perk icon="truck" title="Швидка доставка" text="по всій Україні" />
-                <Perk icon="shield" title="Гарантія якості" text={product.attrs.find(([k]) => k === "Гарантія")?.[1] ?? "12 місяців"} />
-                {returnsInfoEnabled() ? (
-                  <Perk icon="return" title="Обмін і повернення" text={`${RETURN_DAYS} днів`} />
-                ) : product.dispatchDays ? (
+                {returnsInfoEnabled() && (
+                  // Білизна, рукавички, аерозолі не повертаються як товар належної якості (оферта, п. 6.2)
+                  isNonReturnable(product) ? (
+                    <Perk icon="return" title="Повернення" text="лише при браку" />
+                  ) : (
+                    <Perk icon="return" title="Обмін і повернення" text={`${RETURN_DAYS} днів`} />
+                  )
+                )}
+                <Perk icon="shield" title="Гарантія якості" text={product.attrs.find(([k]) => k === "Гарантія")?.[1] ?? "від виробника"} />
+                {product.dispatchDays ? (
                   <Perk icon="clock" title={`Відправка за ${product.dispatchDays} ${plural(product.dispatchDays, ["день", "дні", "днів"])}`} text={product.prepayOnly ? "робочих, після оплати" : "робочих"} />
                 ) : (
                   <Perk icon="clock" title="Відправка в день" text={`замовлення до ${SHIP_CUTOFF_HOUR}:00`} />
@@ -977,20 +982,19 @@ function DeliveryTab({ product }: { product: Product }) {
       <InfoList title="Доставка" icon="truck" items={delivery} />
       <InfoList title="Оплата" icon="shield" items={payment} />
       <div className="rounded-[22px] bg-[#fffbe6] p-6 lg:col-span-2">
-        {returnsInfoEnabled() ? (
+        <p className="font-extrabold">Коли відправимо</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#3d5d70]">
+          {product.dispatchDays
+            ? `Цей товар — зі складу партнера: відправляємо ${dispatchText(product.dispatchDays, !!product.prepayOnly)}. У суботу й неділю відправок немає. Якщо в кошику є товари з різних складів, оформимо окреме замовлення на кожен склад.`
+            : `Замовлення, оформлені в будні до ${SHIP_CUTOFF_HOUR}:00, відправляємо того ж дня, пізніші — наступного робочого дня. У суботу й неділю відправок немає.`}
+        </p>
+        {returnsInfoEnabled() && (
           <>
-            <p className="font-extrabold">Обмін і повернення</p>
-            <p className="mt-2 text-sm leading-relaxed text-[#3d5d70]">
-              Протягом {RETURN_DAYS} днів ви можете повернути або обміняти товар, якщо він не був у використанні та збережено товарний вигляд. Вартість зворотної доставки — за тарифами перевізника.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="font-extrabold">Коли відправимо</p>
-            <p className="mt-2 text-sm leading-relaxed text-[#3d5d70]">
-              {product.dispatchDays
-                ? `Цей товар — зі складу партнера: відправляємо ${dispatchText(product.dispatchDays, !!product.prepayOnly)}. У суботу й неділю відправок немає. Якщо в кошику є товари з різних складів, оформимо окреме замовлення на кожен склад.`
-                : `Замовлення, оформлені в будні до ${SHIP_CUTOFF_HOUR}:00, відправляємо того ж дня, пізніші — наступного робочого дня. У суботу й неділю відправок немає.`}
+            <p className="mt-4 font-extrabold">Обмін і повернення</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#3d5d70]" data-testid="product-returns">
+              {isNonReturnable(product)
+                ? "Цей товар (натільна білизна, рукавички чи аерозоль) не підлягає обміну й поверненню як товар належної якості — за Постановою КМУ № 172. Якщо виявився брак, ви маєте права за Законом «Про захист прав споживачів»."
+                : `Товар належної якості можна обміняти або повернути протягом ${RETURN_DAYS_TEXT}, якщо він не використовувався й збережено товарний вигляд, ярлики, пакування та комплектність. Зворотну доставку оплачує покупець.`}
             </p>
           </>
         )}

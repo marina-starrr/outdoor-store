@@ -33,12 +33,20 @@ test.describe("усі сторінки відкриваються без пом�
   }
 });
 
-test("обмін і повернення поки сховано: сторінки й посилань немає", async ({ page }) => {
+test("обмін і повернення — за умовами оферти: 14 днів, винятки, 5–7 робочих днів на кошти", async ({ page }) => {
   const res = await page.goto("/returns");
-  expect(res?.status()).toBe(404);
+  expect(res?.status()).toBe(200);
+  const main = page.locator("main");
+  await expect(main).toContainText("14 календарних днів, не рахуючи дня купівлі");
+  await expect(page.getByTestId("non-returnable")).toContainText("термобілизна");
+  await expect(page.getByTestId("non-returnable")).toContainText("рукавички");
+  await expect(main).toContainText("протягом 5–7 робочих днів");
+  await expect(main.getByRole("link", { name: "публічної оферти" })).toHaveAttribute("href", "/offer");
+  // На сторінці товару — умови повернення й посилання на сторінку
   await page.goto("/catalog/tents/np3");
-  await expect(page.locator('a[href="/returns"]')).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText("Обмін і повернення");
+  await page.getByRole("tab", { name: /Доставка/ }).click();
+  await expect(page.getByTestId("product-returns")).toContainText("14 календарних днів");
+  await expect(page.getByRole("link", { name: "Як повернути товар →" })).toHaveAttribute("href", "/returns");
 });
 
 test("сторінка товару: коли відправимо — за київським часом, у будні до 14:00", async ({ page }) => {
@@ -72,7 +80,7 @@ test.describe("футер", () => {
   test("посилання ведуть на інформаційні сторінки", async ({ page }) => {
     await page.goto("/");
     const footer = page.locator("footer");
-    await expect(footer.getByRole("link", { name: "Обмін і повернення" })).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "Обмін і повернення" })).toHaveAttribute("href", "/returns");
     // Соцмережі — лише справжні сторінки (Facebook і TikTok), без «#»
     await expect(footer.getByRole("link", { name: "Facebook" })).toHaveAttribute("href", /^https:\/\/www\.facebook\.com\//);
     await expect(footer.getByRole("link", { name: "TikTok" })).toHaveAttribute("href", "https://www.tiktok.com/@familycamping.tourism");
