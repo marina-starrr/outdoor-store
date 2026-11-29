@@ -28,6 +28,7 @@ export type IconName =
   | "bell"
   | "instagram"
   | "facebook"
+  | "tiktok"
   | "youtube"
   | "star";
 
@@ -174,6 +175,10 @@ const paths: Record<IconName, ReactNode> = {
   ),
   facebook: (
     <path d="M14 8h3V4h-3a5 5 0 0 0-5 5v3H6v4h3v6h4v-6h3l1-4h-4V9a1 1 0 0 1 1-1Z" />
+  ),
+  // Нота TikTok контуром — як інші іконки
+  tiktok: (
+    <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2.4 4.6 5 5" />
   ),
   youtube: (
     <>
