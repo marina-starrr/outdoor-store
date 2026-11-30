@@ -59,6 +59,10 @@ test("адмін завантажує сертифікат — ніж з'явл�
   await expect(file.getByText("Збережено")).toBeVisible();
   // Ніж зник зі списку «без сертифіката» (порожній список не показується зовсім)
   await expect(panel.getByTestId("missing-certificates").filter({ hasText: KNIFE.name })).toHaveCount(0);
+  // У ручному виборі для наступного файлу ножа з документом уже немає
+  await panel.getByLabel("Файли сертифікатів").setInputFiles({ name: "інший.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await expect(panel.getByText("інший.pdf")).toBeVisible();
+  await expect(panel.locator("option", { hasText: KNIFE.name })).toHaveCount(0);
   await admin.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(row).toHaveCount(0); // фільтр «Без сертифіката» — ніж уже не в ньому

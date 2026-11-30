@@ -251,7 +251,8 @@ function CertificateRow({
 }) {
   // Знайдені за назвою + обрані вручну
   const shown = [...matches, ...row.selected.map((id) => byId.get(id)).filter((p): p is Product => !!p && !matches.includes(p))];
-  const others = knives.filter((p) => !shown.includes(p));
+  // Ручний вибір — лише ножі без документа; замінити наявний можна через назву файлу (вище) або картку товару
+  const others = knives.filter((p) => !p.certificate && !shown.includes(p));
   return (
     <li className="rounded-[20px] bg-white p-4 shadow-[0_6px_20px_rgba(79,93,101,.06)] sm:p-5" data-testid="certificate-file">
       <div className="flex items-start justify-between gap-3">
@@ -301,7 +302,7 @@ function CertificateRow({
           <option value="">+ Додати ніж вручну…</option>
           {others.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.certificate ? "✓ " : ""}{p.name}
+              {p.name}
             </option>
           ))}
         </select>
