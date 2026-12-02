@@ -22,8 +22,8 @@ export const contacts = {
   /** Міжнародний формат — для посилань tel: і мікророзмітки */
   phoneIntl: "+380638952280",
   phoneHref: "tel:+380638952280",
-  email: "familycamping.ua@gmail.com",
-  emailHref: "mailto:familycamping.ua@gmail.com",
+  email: "info@familycamping.pp.ua",
+  emailHref: "mailto:info@familycamping.pp.ua",
   schedule: "Замовлення на сайті приймаємо цілодобово",
 };
 

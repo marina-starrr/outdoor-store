@@ -5,17 +5,20 @@ import { SITE_NAME, absoluteUrl } from "../site";
 import { dataDir } from "./db";
 
 /*
- * Надсилання листів. Два способи (Vercel → Settings → Environment Variables):
+ * Надсилання листів. Пошта магазину — info@familycamping.pp.ua (скринька в Zoho Mail, EU).
+ * Два способи (Netlify → Site configuration → Environment variables; після зміни — новий деплой):
  *
- * 1. Gmail (без власного домену): скринька магазину + «пароль додатка» Google
- *      SMTP_USER=familycamping.shop@gmail.com
- *      SMTP_PASS=пароль додатка з 16 літер
- *    Необов'язково: SMTP_HOST / SMTP_PORT (інший поштовий сервер; типово Gmail),
- *    MAIL_FROM="Family Camping <адреса>" (типово — «Family Camping» + SMTP_USER).
+ * 1. SMTP поштової скриньки (Zoho на платному тарифі, Gmail тощо):
+ *      SMTP_HOST=smtp.zoho.eu   (без нього — Gmail)
+ *      SMTP_USER=info@familycamping.pp.ua
+ *      SMTP_PASS=пароль застосунку (Zoho → My Account → Security → App Passwords)
+ *    Необов'язково: SMTP_PORT (типово 465), MAIL_FROM="Family Camping <адреса>"
+ *    (типово — «Family Camping» + SMTP_USER).
  *
- * 2. Resend (resend.com) — коли з'явиться власний домен:
+ * 2. Resend (resend.com) — домен підтверджено записами DNS:
  *      RESEND_API_KEY=re_...
- *      MAIL_FROM="Family Camping <hello@ваш-домен.ua>"
+ *      MAIL_FROM="Family Camping <info@familycamping.pp.ua>"
+ *    Увага: якщо задано SMTP_USER і SMTP_PASS, працює SMTP — їх треба видалити.
  *
  * Без них сайт працює як і раніше, просто без листів (лише сповіщення на сайті).
  *

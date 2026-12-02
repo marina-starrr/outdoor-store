@@ -35,7 +35,8 @@ describe("публічна оферта", () => {
     // Телефон у договорі — +38 (063) 895-22-80: має збігатися з телефоном на сайті
     expect(contacts.phoneIntl).toBe("+380638952280");
     expect(html).toContain(contacts.phone);
-    expect(html).toContain("familycamping.ua@gmail.com");
+    expect(html).toContain("info@familycamping.pp.ua");
+    expect(html).not.toContain("@gmail.com");
   });
 
   it("умови оферти збігаються з сайтом: оплата, відправка до 14:00, склад партнера, повернення 14 днів", () => {
