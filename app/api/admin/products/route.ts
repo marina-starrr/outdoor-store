@@ -3,6 +3,7 @@ import { withDerived, type Product } from "../../../components/catalog-data";
 import { applyProductInput, slugify, validateProduct } from "../../../lib/admin-product";
 import { json, requireAdmin } from "../../../lib/server/auth";
 import { ensureCatalog, insertProduct, invalidateCatalog, loadCatalog } from "../../../lib/server/catalog";
+import { categoriesReady } from "../../../lib/server/categories";
 import { tx } from "../../../lib/server/db";
 
 /** Усі товари, разом із прихованими */
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const body = await req.json().catch(() => ({}));
+  await categoriesReady(); // категорія може бути додана в адмінці
   const { data, errors } = validateProduct(body);
   if (!data) return json({ error: "Перевірте поля форми", errors }, 400);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { categories } from "../catalog-data";
+import { listAllCategories } from "../catalog-data";
 import { inputCls } from "../form-ui";
 import AdminShell, { LoadError, Panel } from "./AdminShell";
 import { ApiError, adminFetch, shortDate, useAdminData } from "./api";
@@ -274,8 +274,8 @@ function SupplierCard({ supplier: s, onChange, onDeleted }: { supplier: Supplier
                 <option value="">Не імпортувати</option>
                 {/* Для «змішаних» категорій (напр. «Ranger» — усе підряд): наша категорія з назви кожного товару */}
                 <option value="auto">За назвою товару</option>
-                {categories.map((cat) => (
-                  <option key={cat.slug} value={cat.slug}>{cat.name}</option>
+                {listAllCategories().map((cat) => (
+                  <option key={cat.slug} value={cat.slug}>{cat.hidden ? `${cat.name} (прихована)` : cat.name}</option>
                 ))}
               </select>
             </li>

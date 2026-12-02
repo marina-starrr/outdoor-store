@@ -1,5 +1,5 @@
 import {
-  categoryPhotos,
+  categoryPhotoKeys,
   photoUrl,
   type CategorySlug,
   type Product,
@@ -20,7 +20,7 @@ export const findProduct = (list: Product[], category: string, id: string) =>
 export function productGallery(p: Product) {
   // Справжні фото товару — без стокових з бібліотеки, щоб не вводити покупця в оману
   if (p.images?.length) return p.images.map((src) => ({ full: src, thumb: resizeImage(src, 240) }));
-  const keys = [p.photo, ...categoryPhotos[p.category].filter((k) => k !== p.photo)];
+  const keys = [p.photo, ...categoryPhotoKeys(p.category).filter((k) => k !== p.photo)];
   const library = keys.map((key) => ({
     full: photoUrl(key, 1200, 800),
     thumb: photoUrl(key, 240, 160),

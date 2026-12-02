@@ -2,7 +2,14 @@ import { discountsEnabled } from "./shop-config";
 
 /* ---------- Типи ---------- */
 
-export type CategorySlug =
+/**
+ * Код категорії. 21 вбудована категорія (нижче) має власні фото, фільтри й тексти;
+ * решту власник додає в адмін-панелі («Категорії») — вони живуть лише в базі
+ */
+export type CategorySlug = string;
+
+/** Категорії, що були на сайті від початку: для них є фото-галереї, фільтри, описи й правила постачальників */
+export type BuiltinCategory =
   | "tents"
   | "backpacks"
   | "sleeping-bags"
@@ -31,8 +38,19 @@ export type CategoryInfo = {
   title: string;
   subtitle: string;
   image: string;
-  /** Порядок у сортуванні «Популярні» */
+  /** Порядок у списках і в сортуванні «Популярні» (менше — вище) */
   popularity: number;
+  /** На головній, у блоці «Обирай свою пригоду» */
+  featured?: boolean;
+  /** Окреме фото й підпис для головної (лише вбудовані категорії без власного фото) */
+  homeImage?: string;
+  homeAlt?: string;
+  /** Прихована: немає в меню й каталозі, її сторінка й товари не показуються */
+  hidden?: boolean;
+  /** Фото завантажено в адмін-панелі (а не взято з коду) */
+  customImage?: boolean;
+  /** Одна з 21 початкової категорії */
+  builtin?: boolean;
 };
 
 export type Product = {
@@ -160,8 +178,8 @@ const img = (key: PhotoKey) => unsplash(photo[key]);
 export const photoUrl = (key: PhotoKey, w: number, h: number) =>
   unsplash(photo[key], w, h);
 
-/** Фото, з яких збирається галерея товару (крім основного) */
-export const categoryPhotos: Record<CategorySlug, PhotoKey[]> = {
+/** Фото, з яких збирається галерея товару (крім основного) — див. categoryPhotoKeys */
+const categoryPhotos: Record<BuiltinCategory, PhotoKey[]> = {
   tents: ["meadow", "inside", "lake", "starry", "sunset", "forestNight"],
   backpacks: ["backpackTrail", "backpackGreen", "hikers", "backpackGear", "backpackCity"],
   "sleeping-bags": ["sleepingBlue", "sleepingGrass", "sleepingCar", "inside"],
@@ -185,13 +203,29 @@ export const categoryPhotos: Record<CategorySlug, PhotoKey[]> = {
   burners: ["cookStove", "kettle", "campfire", "mug"],
 };
 
+/** Галерея товару: фото категорії; для доданих в адмінці категорій — загальні туристичні */
+export const categoryPhotoKeys = (slug: CategorySlug): PhotoKey[] =>
+  categoryPhotos[slug as BuiltinCategory] ?? ["meadow", "view", "campfire", "backpackGear"];
+
 /* ---------- Категорії ---------- */
 
-export const categories: CategoryInfo[] = [
-  { slug: "tents", name: "Намети", title: "Намети для всієї родини", subtitle: "Обирайте комфортне житло для ваших мандрівок.", image: unsplash(photo.mountains, 720, 360), popularity: 1 },
-  { slug: "backpacks", name: "Рюкзаки", title: "Туристичні рюкзаки", subtitle: "Від легких штурмових до місткових експедиційних.", image: unsplash(photo.backpackTrail, 720, 360), popularity: 2 },
-  { slug: "sleeping-bags", name: "Спальники", title: "Спальні мішки", subtitle: "Теплий сон у будь-яку пору року.", image: unsplash(photo.sleepingBlue, 720, 360), popularity: 3 },
-  { slug: "cookware", name: "Туристичний посуд", title: "Туристичний посуд", subtitle: "Пальники, казанки та чашки для смачних привалів.", image: unsplash(photo.cookStove, 720, 360), popularity: 4 },
+/** Фото на головній для чотирьох категорій, що там показувались від початку */
+const homePhoto = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=700&q=90`;
+
+/** Фото категорії без власного (додана в адмінці, ще без фото) */
+export const DEFAULT_CATEGORY_IMAGE = unsplash(photo.view, 720, 360);
+
+/**
+ * 21 початкова категорія — як у міграції 20261202000000_categories.sql. Справжній список
+ * (з доданими в адмінці, зміненими назвами й фото) — у базі; сайт бере його звідти
+ * (lib/server/categories.ts) і передає сюди через setCategories. Цей список — запасний:
+ * поки міграцію не запущено, у тестах і до першого читання з бази
+ */
+export const builtinCategories: CategoryInfo[] = ([
+  { slug: "tents", name: "Намети", title: "Намети для всієї родини", subtitle: "Обирайте комфортне житло для ваших мандрівок.", image: unsplash(photo.mountains, 720, 360), popularity: 1, featured: true, homeImage: homePhoto(photo.meadow), homeAlt: "Намети на зеленій галявині під блакитним небом" },
+  { slug: "backpacks", name: "Рюкзаки", title: "Туристичні рюкзаки", subtitle: "Від легких штурмових до місткових експедиційних.", image: unsplash(photo.backpackTrail, 720, 360), popularity: 2, featured: true, homeImage: homePhoto(photo.backpackTrail), homeAlt: "Туристичні рюкзаки зі спорядженням у горах" },
+  { slug: "sleeping-bags", name: "Спальники", title: "Спальні мішки", subtitle: "Теплий сон у будь-яку пору року.", image: unsplash(photo.sleepingBlue, 720, 360), popularity: 3, featured: true, homeImage: homePhoto(photo.sleepingBlue), homeAlt: "Спальний мішок для походів" },
+  { slug: "cookware", name: "Туристичний посуд", title: "Туристичний посуд", subtitle: "Пальники, казанки та чашки для смачних привалів.", image: unsplash(photo.cookStove, 720, 360), popularity: 4, featured: true, homeImage: homePhoto(photo.cookStove), homeAlt: "Туристичний посуд на столі серед зелених гір" },
   { slug: "furniture", name: "Кемпінгові меблі", title: "Кемпінгові меблі", subtitle: "Крісла, столи та стільці — затишок навіть у лісі.", image: unsplash(photo.campChairs, 720, 360), popularity: 5 },
   { slug: "lighting", name: "Освітлення та ліхтарі", title: "Освітлення та ліхтарі", subtitle: "Налобні ліхтарі, кемпінгові лампи та гірлянди.", image: unsplash(photo.glowTent, 720, 360), popularity: 6 },
   { slug: "grills", name: "Мангали та гриль", title: "Мангали та гриль", subtitle: "Усе для пікніка та смаженого на вогні.", image: unsplash(photo.skewers, 720, 360), popularity: 7 },
@@ -209,11 +243,46 @@ export const categories: CategoryInfo[] = [
   { slug: "multitools", name: "Мультитули", title: "Мультитули", subtitle: "Плоскогубці, ніж і викрутки — в одному інструменті.", image: unsplash(photo.backpackGear, 720, 360), popularity: 19 },
   { slug: "tools", name: "Інструменти", title: "Інструменти", subtitle: "Лопати, сокири й інструменти для табору та саду.", image: unsplash(photo.rocks, 720, 360), popularity: 20 },
   { slug: "lubricants", name: "Масла і мастила", title: "Масла і мастила", subtitle: "Мастила й засоби від іржі для спорядження, зброї та велосипеда.", image: unsplash(photo.view, 720, 360), popularity: 21 },
-];
+] satisfies (CategoryInfo & { slug: BuiltinCategory })[]).map((c) => ({ ...c, builtin: true }));
 
-export const categoryBySlug = Object.fromEntries(
-  categories.map((c) => [c.slug, c]),
-) as Record<CategorySlug, CategoryInfo>;
+export const isBuiltinCategory = (slug: string): slug is BuiltinCategory => builtinCategories.some((c) => c.slug === slug);
+
+/*
+ * Довідник категорій — спільний для сервера й браузера. Списки нижче — ті самі об'єкти
+ * на весь час роботи: setCategories лише замінює їхній вміст, тож код, що їх імпортував
+ * (categories, categoryBySlug), бачить свіжі категорії без змін.
+ * - на сервері — після categoriesReady() (lib/server/categories.ts);
+ * - у браузері — CategoriesProvider (у layout) з тими самими даними, що й сервер.
+ */
+
+/** Видимі категорії в порядку показу (меню, каталог, фільтри) */
+export const categories: CategoryInfo[] = builtinCategories.slice();
+
+/** Усі категорії, зокрема приховані (адмін-панель) */
+const allCategories: Record<string, CategoryInfo> = Object.fromEntries(builtinCategories.map((c) => [c.slug, c]));
+
+/** Категорія, якої вже немає (видалена, поки відкрита сторінка) — щоб нічого не впало */
+const missingCategory = (slug: string): CategoryInfo => ({ slug, name: "Інше", title: "Інше", subtitle: "", image: DEFAULT_CATEGORY_IMAGE, popularity: 999, hidden: true });
+
+/** Категорія за кодом (зокрема прихована). Невідомий код — заглушка «Інше», а не undefined */
+export const categoryBySlug: Record<CategorySlug, CategoryInfo> = new Proxy(allCategories, {
+  get: (target, key) => (typeof key === "string" ? (target[key] ?? missingCategory(key)) : undefined),
+});
+
+/** Усі категорії, зокрема приховані — для адмін-панелі */
+export const listAllCategories = (): CategoryInfo[] =>
+  Object.values(allCategories).sort((a, b) => a.popularity - b.popularity || a.name.localeCompare(b.name, "uk"));
+
+/** Замінює довідник категорій (дані з бази) */
+export function setCategories(list: CategoryInfo[]) {
+  if (!list.length) return;
+  for (const key of Object.keys(allCategories)) delete allCategories[key];
+  for (const c of list) allCategories[c.slug] = c;
+  categories.splice(0, categories.length, ...listAllCategories().filter((c) => !c.hidden));
+}
+
+/** Категорію приховано — її сторінка й товари не показуються покупцям */
+export const isCategoryHidden = (slug: CategorySlug) => !!allCategories[slug]?.hidden;
 
 /* ---------- Товари ---------- */
 
@@ -423,7 +492,8 @@ export const seedProducts: Product[] = [...tents, ...others];
 
 export const PHOTO_KEYS = Object.keys(photo) as PhotoKey[];
 export const isPhotoKey = (v: unknown): v is PhotoKey => typeof v === "string" && v in photo;
-export const isCategorySlug = (v: unknown): v is CategorySlug => typeof v === "string" && v in categoryBySlug;
+/** Така категорія є (зокрема прихована) */
+export const isCategorySlug = (v: unknown): v is CategorySlug => typeof v === "string" && Object.hasOwn(allCategories, v);
 
 /** Похідні поля товару (фото, наявність) — рахуються однаково на сервері й у браузері */
 export function withDerived(p: Product): Product {

@@ -1,4 +1,4 @@
-import type { CategorySlug, Product } from "../components/catalog-data";
+import { isCategoryHidden, type CategorySlug, type Product } from "../components/catalog-data";
 import { KNIFE_ACCESSORIES, typeOf } from "../components/catalog-facets";
 
 /*
@@ -32,8 +32,12 @@ export const needsCertificate = (p: Pick<Product, "category" | "name" | "certifi
 /** Потрібен, але ще не завантажений — товар не показується */
 export const missingCertificate = (p: CertFields) => needsCertificate(p) && !p.certificate;
 
-/** Чи показується товар покупцям: не прихований і, якщо це ніж, — із сертифікатом */
-export const isListed = (p: CertFields & Pick<Product, "hidden">) => !p.hidden && !missingCertificate(p);
+/**
+ * Чи показується товар покупцям: не прихований, його категорію не приховано і,
+ * якщо це ніж, — із сертифікатом. Категорії — з довідника (на сервері після categoriesReady)
+ */
+export const isListed = (p: CertFields & Pick<Product, "hidden">) =>
+  !p.hidden && !isCategoryHidden(p.category) && !missingCertificate(p);
 
 /* ---------- Файли ---------- */
 

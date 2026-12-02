@@ -1,6 +1,7 @@
 import "server-only";
 import { XMLParser } from "fast-xml-parser";
-import { categoryPhotos, isCategorySlug, withDerived, type Product } from "../../components/catalog-data";
+import { categoryPhotoKeys, isCategorySlug, withDerived, type Product } from "../../components/catalog-data";
+import { categoriesReady } from "./categories";
 import { PLACEHOLDER_PHOTO } from "../../components/photo";
 import { MAX_IMAGES, slugify } from "../admin-product";
 import { AUTO_CATEGORY, PATH_SEPARATOR, categoryFromName, suggestCategory, type MappedCategory } from "../supplier-categories";
@@ -281,6 +282,8 @@ export async function updateSupplier(
     dispatchDays?: number;
   },
 ) {
+  // Категорії з бази: товари постачальника можна направити й у додану в адмінці
+  if (patch.categoryMap) await categoriesReady();
   const map = patch.categoryMap
     ? Object.fromEntries(Object.entries(patch.categoryMap).filter(([k, v]) => k.length <= 60 && (v === "" || v === AUTO_CATEGORY || isCategorySlug(v))))
     : undefined;
@@ -423,7 +426,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
           popularity: ++popularity,
           specs: `${brand} · арт. ${o.sku}`,
           image: "",
-          photo: categoryPhotos[category][0],
+          photo: categoryPhotoKeys(category)[0],
           attrs: [["Бренд", brand], ["Артикул", o.sku]],
         } satisfies Product),
         sku: o.sku,

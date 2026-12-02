@@ -1,13 +1,6 @@
 import { SELLER } from "../lib/seller";
 import { returnsInfoEnabled } from "./shop-config";
 
-export type Category = {
-  name: string;
-  href: string;
-  image: string;
-  alt: string;
-};
-
 export const navLinks = [
   { label: "Каталог", href: "/catalog" },
   { label: "Хіти", href: "/hits" },
@@ -47,33 +40,3 @@ export const infoLinks = [
   ...(SELLER ? [{ label: "Публічна оферта", href: "/offer" }] : []),
 ];
 
-export const categories: Category[] = [
-  {
-    name: "Намети",
-    href: "/catalog/tents",
-    image:
-      "https://images.unsplash.com/photo-1793441512351-2b385ad3e805?auto=format&fit=crop&w=700&q=90",
-    alt: "Намети на зеленій галявині під блакитним небом",
-  },
-  {
-    name: "Рюкзаки",
-    href: "/catalog/backpacks",
-    image:
-      "https://images.unsplash.com/photo-1592388748465-8c4dca8dd703?auto=format&fit=crop&w=700&q=90",
-    alt: "Туристичні рюкзаки зі спорядженням у горах",
-  },
-  {
-    name: "Спальники",
-    href: "/catalog/sleeping-bags",
-    image:
-      "https://images.unsplash.com/photo-1558477280-1bfed08ea5db?auto=format&fit=crop&w=700&q=90",
-    alt: "Спальний мішок для походів",
-  },
-  {
-    name: "Туристичний посуд",
-    href: "/catalog/cookware",
-    image:
-      "https://images.unsplash.com/photo-1792513688573-d6c4ab91be76?auto=format&fit=crop&w=700&q=90",
-    alt: "Туристичний посуд на столі серед зелених гір",
-  },
-];

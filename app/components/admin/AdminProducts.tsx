@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../Icon";
 import { SortSelect } from "../catalog-ui";
-import { categories, categoryBySlug, formatPrice, LOW_STOCK, type Product } from "../catalog-data";
+import { categoryBySlug, formatPrice, listAllCategories, LOW_STOCK, type Product } from "../catalog-data";
 import { resizeImage } from "../photo";
 import { productUrl } from "../product-details";
 import { matchesSearch } from "../search";
@@ -25,7 +25,8 @@ const stockFilters: { id: StockFilter; label: string }[] = [
   { id: "nocert", label: "Без сертифіката" },
 ];
 
-const categoryOptions = [{ id: "all", label: "Усі категорії" }, ...categories.map((c) => ({ id: c.slug as string, label: c.name }))];
+/** Категорії з довідника (з бази, зокрема приховані й додані в адмінці) */
+const categoryChoices = () => listAllCategories().map((c) => ({ id: c.slug, label: c.hidden ? `${c.name} (прихована)` : c.name }));
 
 export default function AdminProducts() {
   const [editing, setEditing] = useState<string | "new" | null>(null);
@@ -71,6 +72,7 @@ function Products({
   const [category, setCategory] = useState("all");
   const [stock, setStock] = useState<StockFilter>("all");
   const [notice, setNotice] = useState("");
+  const [movedNote, setMovedNote] = useState("");
 
   // ?edit=id — відкрити товар одразу (посилання з огляду); ?stock=low — фільтр
   useEffect(() => {
@@ -134,7 +136,7 @@ function Products({
             className="w-full rounded-full border border-[#d5e5ef] bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#0aa4e8] focus:ring-4 focus:ring-sky-100"
           />
         </label>
-        <SortSelect label="Категорія" className="" value={category} options={categoryOptions} onChange={setCategory} />
+        <SortSelect label="Категорія" className="" value={category} options={[{ id: "all", label: "Усі категорії" }, ...categoryChoices()]} onChange={setCategory} />
         <div className="flex flex-wrap gap-2 xl:ml-auto" role="group" aria-label="Наявність">
           {stockFilters.map((f) => (
             <button
@@ -150,6 +152,19 @@ function Products({
       </div>
 
       {notice && <p role="alert" className="rounded-2xl bg-[#fdecec] px-4 py-3 text-sm font-semibold text-[#c53035]">{notice}</p>}
+
+      {movedNote && <p role="status" className="rounded-2xl bg-[#e7f7ee] px-4 py-3 text-sm font-semibold text-[#1f7a45]">{movedNote}</p>}
+
+      {data && visible.length > 0 && (query.trim() || category !== "all" || stock !== "all") && (
+        <MoveToCategory
+          products={visible}
+          onMoved={(ids, slug, text) => {
+            const moved = new Set(ids);
+            setData((d) => d && { products: d.products.map((p) => (moved.has(p.id) ? { ...p, category: slug } : p)) });
+            setMovedNote(text);
+          }}
+        />
+      )}
 
       {!data ? (
         <div className="h-96 animate-pulse rounded-[22px] bg-white" />
@@ -250,6 +265,72 @@ function ProductRow({
         )}
       </div>
     </li>
+  );
+}
+
+/**
+ * «Перенести показані в категорію»: усі товари, що зараз у списку (після пошуку й фільтрів).
+ * Показується лише з фільтром — щоб випадково не перенести весь каталог
+ */
+function MoveToCategory({ products, onMoved }: { products: Product[]; onMoved: (ids: string[], slug: string, text: string) => void }) {
+  const [target, setTarget] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const choices = categoryChoices();
+  const targetName = choices.find((c) => c.id === target)?.label ?? "";
+
+  const move = async () => {
+    setBusy(true);
+    setResult(null);
+    const ids = products.map((p) => p.id);
+    try {
+      const r = await adminFetch<{ moved: number }>(`/api/admin/categories/${target}`, { method: "POST", body: { ids } });
+      // Повідомлення — у списку товарів: цей блок може зникнути (у фільтрі більше немає товарів)
+      onMoved(ids, target, `Перенесено ${r.moved} тов. у «${targetName}»`);
+    } catch (e) {
+      setResult((e as ApiError).message);
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-[22px] bg-white px-4 py-3 shadow-[0_10px_30px_rgba(79,93,101,.08)] sm:flex-row sm:flex-wrap sm:items-center" data-testid="move-to-category">
+      <span className="text-sm font-bold">Перенести показані ({products.length}) у категорію</span>
+      <select
+        aria-label="Категорія, куди перенести показані товари"
+        value={target}
+        onChange={(e) => { setTarget(e.target.value); setConfirming(false); setResult(null); }}
+        className="rounded-xl border border-[#d5e5ef] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0aa4e8] focus:ring-4 focus:ring-sky-100 sm:min-w-56"
+      >
+        <option value="">Оберіть категорію…</option>
+        {choices.map((c) => (
+          <option key={c.id} value={c.id}>{c.label}</option>
+        ))}
+      </select>
+      {confirming ? (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm text-[#527083]">{products.length} тов. → «{targetName}»?</span>
+          <button type="button" onClick={move} disabled={busy} className="rounded-full bg-[#082c45] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#123f5f] disabled:opacity-60">
+            {busy ? "Переносимо…" : "Так, перенести"}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} className="rounded-full px-3 py-2 text-xs font-bold text-[#527083] hover:bg-[#eef6fb]">
+            Ні
+          </button>
+        </span>
+      ) : (
+        <button type="button" disabled={!target} onClick={() => setConfirming(true)} className="rounded-full bg-[#eef6fb] px-4 py-2.5 text-sm font-extrabold text-[#067eb7] transition hover:bg-[#dff4ff] disabled:opacity-50">
+          Перенести
+        </button>
+      )}
+      {result && (
+        <span role="alert" className="text-sm font-semibold text-[#c53035]">
+          {result}
+        </span>
+      )}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import { withDerived, type Product } from "../../../../components/catalog-data";
 import { applyProductInput, validateProduct } from "../../../../lib/admin-product";
 import { error, json, requireAdmin } from "../../../../lib/server/auth";
 import { ensureCatalog, invalidateCatalog, loadProducts, lockProduct, updateProduct } from "../../../../lib/server/catalog";
+import { categoriesReady } from "../../../../lib/server/categories";
 import { tx } from "../../../../lib/server/db";
 import { sendMails, type Mail } from "../../../../lib/server/mail";
 import { productEvents, snapshot } from "../../../../lib/server/notifications";
@@ -43,7 +44,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/prod
   const quickKeys = ["stock", "price", "hidden"];
   const isQuick = Object.keys(body).length > 0 && Object.keys(body).every((k) => quickKeys.includes(k));
 
-  await ensureCatalog();
+  await Promise.all([ensureCatalog(), categoriesReady()]); // категорія може бути додана в адмінці
   const mails: Mail[] = [];
   const result = await tx(async (q) => {
     // Рядок заблоковано до кінця транзакції — паралельне замовлення чекає

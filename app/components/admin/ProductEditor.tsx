@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Icon from "../Icon";
 import { SortSelect } from "../catalog-ui";
 import {
-  categories,
-  categoryPhotos,
+  categoryPhotoKeys,
+  listAllCategories,
   PHOTO_KEYS,
   photoUrl,
   type CategorySlug,
@@ -53,7 +53,7 @@ const toForm = (p?: Product): Form => ({
   stock: p ? String(p.stock) : "10",
   specs: p?.specs ?? "",
   capacity: p?.capacity ? String(p.capacity) : "",
-  photo: p?.photo ?? categoryPhotos.tents[0],
+  photo: p?.photo ?? categoryPhotoKeys("tents")[0],
   customImage: p?.customImage ?? "",
   images: p?.images ?? [],
   description: p?.description ?? "",
@@ -151,7 +151,8 @@ export default function ProductEditor({
   };
 
   // Фото з бібліотеки: спершу ті, що пасують до категорії
-  const photoChoices = [...categoryPhotos[form.category], ...PHOTO_KEYS.filter((k) => !categoryPhotos[form.category].includes(k))];
+  const ownPhotos = categoryPhotoKeys(form.category);
+  const photoChoices = [...ownPhotos, ...PHOTO_KEYS.filter((k) => !ownPhotos.includes(k))];
   const preview = form.customImage.startsWith("https://") ? form.customImage : photoUrl(form.photo, 640, 420);
 
   return (
@@ -183,7 +184,7 @@ export default function ProductEditor({
                 label="Категорія товару"
                 className="w-full [&>button]:w-full [&>button]:justify-between [&>button]:shadow-none [&>button]:ring-1 [&>button]:ring-[#d5e5ef]"
                 value={form.category}
-                options={categories.map((c) => ({ id: c.slug, label: c.name }))}
+                options={listAllCategories().map((c) => ({ id: c.slug, label: c.hidden ? `${c.name} (прихована)` : c.name }))}
                 onChange={(v) => set("category", v)}
               />
             </F>

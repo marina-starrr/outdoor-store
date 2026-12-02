@@ -7,20 +7,25 @@ import { CatalogSeed } from "../../components/Catalog";
 import { categorySeed } from "../../lib/catalog-seeds";
 import { getPublicCatalog } from "../../lib/server/catalog";
 import JsonLd from "../../components/JsonLd";
-import { categories, categoryBySlug, isCategorySlug } from "../../components/catalog-data";
+import { builtinCategories, type CategoryInfo } from "../../components/catalog-data";
+import { categoriesReady } from "../../lib/server/categories";
 import { absoluteUrl } from "../../lib/site";
 
+/** Під час збірки — початкові категорії; додані в адмінці збираються при першому відкритті */
 export function generateStaticParams() {
-  return categories.map((c) => ({ slug: c.slug }));
+  return builtinCategories.map((c) => ({ slug: c.slug }));
 }
 
-const getCategory = (slug: string) => (isCategorySlug(slug) ? categoryBySlug[slug] : null);
+/** Категорія з бази; прихованої для покупців немає */
+async function getCategory(slug: string): Promise<CategoryInfo | null> {
+  return (await categoriesReady()).find((c) => c.slug === slug && !c.hidden) ?? null;
+}
 
 export async function generateMetadata({ params }: PageProps<"/catalog/[slug]">): Promise<Metadata> {
-  const category = getCategory((await params).slug);
+  const category = await getCategory((await params).slug);
   if (!category) return {};
   const url = `/catalog/${category.slug}`;
-  const description = `${category.subtitle} ${category.name} з доставкою по Україні — фільтри за ціною та брендом, відгуки покупців, доставка Новою поштою та Укрпоштою.`;
+  const description = `${category.subtitle ? `${category.subtitle} ` : ""}${category.name} з доставкою по Україні — фільтри за ціною та брендом, відгуки покупців, доставка Новою поштою та Укрпоштою.`;
   return {
     title: category.title,
     description,
@@ -39,7 +44,7 @@ export default function CategoryPage({ params }: PageProps<"/catalog/[slug]">) {
 }
 
 async function CategoryContent({ params }: Pick<PageProps<"/catalog/[slug]">, "params">) {
-  const category = getCategory((await params).slug);
+  const category = await getCategory((await params).slug);
   if (!category) notFound();
   return (
     <>

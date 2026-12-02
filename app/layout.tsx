@@ -3,6 +3,7 @@ import { Manrope } from "next/font/google";
 import { Suspense } from "react";
 import { AuthProvider } from "./components/Auth";
 import { CatalogProvider } from "./components/Catalog";
+import CategoriesProvider from "./components/CategoriesProvider";
 import { CartProvider } from "./components/Cart";
 import CartDrawer from "./components/CartDrawer";
 import ChatWidget from "./components/ChatWidget";
@@ -10,6 +11,7 @@ import { ListsProvider } from "./components/Lists";
 import { NotificationsProvider } from "./components/Notifications";
 import SiteAnalytics from "./components/SiteAnalytics";
 import { getCatalogVersion } from "./lib/server/catalog";
+import { categoriesReady } from "./lib/server/categories";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./lib/site";
 import "./globals.css";
 
@@ -40,10 +42,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Каталогу в layout немає: кожна сторінка передає лише свої товари (CatalogSeed),
   // увесь каталог браузер довантажує з /api/catalog/<версія> (див. Catalog.tsx)
-  const catalogVersion = await getCatalogVersion();
+  // Категорії (з бази, додані в адмінці) — у довідник сервера й браузера
+  const [catalogVersion, categories] = await Promise.all([getCatalogVersion(), categoriesReady()]);
   return (
     <html lang="uk" className={`${manrope.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <CategoriesProvider categories={categories}>
         <CatalogProvider version={catalogVersion}>
           <AuthProvider>
             <NotificationsProvider>
@@ -65,6 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </NotificationsProvider>
           </AuthProvider>
         </CatalogProvider>
+        </CategoriesProvider>
       </body>
     </html>
   );

@@ -14,6 +14,7 @@ import { PLACEHOLDER_PHOTO } from "./components/photo";
  * Кошик, профіль, обране, порівняння й адмін-панель сюди не входять.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // getPublicCatalog оновлює й довідник категорій (додані в адмінці, без прихованих)
   const products = await getPublicCatalog();
   const groups = variantGroups(products);
   const lastProductUpdate = products

@@ -2,7 +2,9 @@ import "server-only";
 import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
 import { seedProducts, selectHits, withDerived, type Product } from "../../components/catalog-data";
 import { isListed } from "../certificates";
+import { CATALOG_LIFE, CATALOG_TAG } from "./catalog-cache";
 import { bumpCatalogVersion, catalogVersion, loadCatalogViaSnapshot } from "./catalog-snapshot";
+import { categoriesReady } from "./categories";
 import { db, isoOpt, jsonb, num, opt, seedsCatalog, sql, type Queryable, type Row } from "./db";
 import { resetProductUrls } from "./product-urls";
 import { approvedReviews, type PublicReview } from "./reviews";
@@ -14,22 +16,8 @@ import { approvedReviews, type PublicReview } from "./reviews";
  *   після будь-якої зміни товарів викликається invalidateCatalog()
  */
 
-export const CATALOG_TAG = "catalog";
-
-/**
- * Скільки живе кешований каталог. Не "max": на Vercel кеш 'use cache' тримається
- * в пам'яті кожного серверного екземпляра окремо, і revalidateTag з іншого
- * екземпляра (синхронізація постачальника, адмінка) до нього не доходить —
- * сторінки лишалися зі старими даними до наступної збірки. Тож не довше ніж
- * кілька хвилин дані оновлюються самі (expire ≥ 5 хв, щоб сторінки й далі
- * збиралися статично).
- * revalidate — 1 год (на Vercel було 10 хв): кожне перечитування — ~2 МБ трафіку Supabase
- * (Free: 5 ГБ на місяць) і повільна перезбірка сторінки (до 9 с на Netlify, ліміт 10 с).
- * На Netlify кеш спільний (Durable cache), а invalidateCatalog() скидає його при кожній
- * справжній зміні (адмінка, синхронізація постачальника) — тож довший термін не робить
- * дані застарілими. Замовлення завжди перевіряє ціни й залишки свіжим запитом (loadProducts)
- */
-const CATALOG_LIFE = { stale: 60, revalidate: 3_600, expire: 86_400 };
+// Тег і термін кешу — у catalog-cache.ts (їх використовують і категорії)
+export { CATALOG_TAG } from "./catalog-cache";
 
 const PRODUCT_COLUMNS =
   "id, name, category, brand, price, old_price, hit, is_new, stock, hidden, description, custom_image, popularity, specs, capacity, image, photo, attrs, updated_at, images, on_request";
@@ -219,6 +207,7 @@ export async function listedProductIds(candidates: unknown[], q: Queryable = db)
   const ids = [...new Set(candidates.filter((x): x is string => typeof x === "string" && x.length <= 80))].slice(0, 500);
   if (!ids.length) return new Set();
   await ensureCatalog();
+  await categoriesReady(q);
   const rows = await q.query(
     `select id, category, name, hidden, to_jsonb(p)->>'certificate' as certificate,
             (to_jsonb(p)->>'certificate_exempt')::boolean as certificate_exempt
@@ -270,7 +259,8 @@ export async function getCatalogAtVersion(version: number): Promise<Product[]> {
   cacheTag(CATALOG_TAG);
   cacheLife(CATALOG_LIFE);
   void version;
-  return (await loadCatalogViaSnapshot()).filter(isListed);
+  const [products] = await Promise.all([loadCatalogViaSnapshot(), categoriesReady()]);
+  return products.filter(isListed);
 }
 
 /**
@@ -292,7 +282,10 @@ export async function getHitTestimonials(): Promise<{ productId: string; review:
 
 /** Лише ті, що показуються покупцям (ножі — лише із сертифікатом) */
 export async function getPublicCatalog(): Promise<Product[]> {
-  return (await getCatalog()).filter(isListed);
+  // Категорії — у довідник: isListed ховає товари прихованих категорій, а сторінки
+  // після цього читають categoryBySlug / categories синхронно
+  const [products] = await Promise.all([getCatalog(), categoriesReady()]);
+  return products.filter(isListed);
 }
 
 /**

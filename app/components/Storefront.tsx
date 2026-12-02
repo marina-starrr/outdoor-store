@@ -11,7 +11,7 @@ import RecentlyViewed from "./RecentlyViewed";
 import { useCatalog } from "./Catalog";
 import { SHOWCASE_SIZE } from "../lib/catalog-seeds";
 import { categoryBySlug, discountPercent, formatPrice, selectShowcase } from "./catalog-data";
-import { categories } from "./data";
+import { categories as allCategories } from "./catalog-data";
 
 /** Скільки товарів у вітрині «Хіти продажу» на головній */
 import { productUrl } from "./product-details";
@@ -22,6 +22,11 @@ export default function Storefront() {
   const [query, setQuery] = useState("");
   const { add: addToCart } = useCart();
   const { byId, products: catalog } = useCatalog();
+  // «Обирай свою пригоду» — категорії з позначкою «На головній» (адмінка → Категорії), до 8
+  const categories = allCategories
+    .filter((c) => c.featured)
+    .slice(0, 8)
+    .map((c) => ({ name: c.name, href: `/catalog/${c.slug}`, image: c.homeImage ?? c.image, alt: c.homeAlt ?? c.name }));
 
   // «від … ₴» у картках категорій — найнижча ціна товару в наявності (з бази, як і решта цін)
   const fromPrice = useMemo(() => {
