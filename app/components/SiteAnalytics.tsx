@@ -1,15 +1,33 @@
 "use client";
 
-import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 /*
- * Статистика відвідувань — Vercel Web Analytics: без cookie й без персональних даних
- * (тому банер згоди не потрібен). Дані — у Vercel → проєкт → Analytics.
- * Адмін-панель не рахуємо: інакше власниця бачила б у статистиці переважно себе.
- * Працює лише на Vercel (локально й у тестах нічого не надсилає).
+ * Статистика відвідувань — Cloudflare Web Analytics (безкоштовно, без cookie й без
+ * персональних даних, тому банер згоди не потрібен). Дані: dash.cloudflare.com →
+ * Web analytics → www.familycamping.pp.ua.
+ * - Лише на справжньому домені: локально, у тестах і на адресі *.netlify.app нічого не надсилає.
+ * - Адмін-панель, відкрита напряму, не рахується (інакше власниця бачила б у статистиці переважно себе).
+ *   Переходи сайтом скрипт рахує сам (зокрема й в адмінку) — у Cloudflare їх видно за адресою /admin.
+ * Токен публічний: він є в коді кожної сторінки й працює лише для цього домену.
  */
-const skipAdmin = (event: BeforeSendEvent) => (new URL(event.url).pathname.startsWith("/admin") ? null : event);
+const HOST = "www.familycamping.pp.ua";
+const TOKEN = "c536dd0c47434f5f89aa11fa191675c6";
+const SRC = "https://static.cloudflareinsights.com/beacon.min.js";
 
 export default function SiteAnalytics() {
-  return <Analytics beforeSend={skipAdmin} />;
+  const pathname = usePathname();
+  const admin = pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (admin || window.location.hostname !== HOST || document.querySelector(`script[src="${SRC}"]`)) return;
+    const s = document.createElement("script");
+    s.defer = true;
+    s.src = SRC;
+    s.dataset.cfBeacon = JSON.stringify({ token: TOKEN });
+    document.body.appendChild(s);
+  }, [admin]);
+
+  return null;
 }

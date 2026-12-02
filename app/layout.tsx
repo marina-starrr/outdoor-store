@@ -58,12 +58,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   <Suspense fallback={null}>
                     <ChatWidget />
                   </Suspense>
-                  {/* Статистика відвідувань (Vercel Web Analytics, без cookie) — лише на Vercel: локально її скрипта немає */}
-                  {process.env.VERCEL && (
-                    <Suspense fallback={null}>
-                      <SiteAnalytics />
-                    </Suspense>
-                  )}
+                  {/* Статистика відвідувань (Cloudflare Web Analytics, без cookie) — лише на справжньому домені */}
+                  <Suspense fallback={null}>
+                    <SiteAnalytics />
+                  </Suspense>
                 </ListsProvider>
               </CartProvider>
             </NotificationsProvider>

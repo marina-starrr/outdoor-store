@@ -93,7 +93,19 @@ test.describe("SEO", () => {
       expect(h["x-frame-options"]).toBe("DENY");
       expect(h["x-content-type-options"]).toBe("nosniff");
       expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+      // Статистика Cloudflare Web Analytics дозволена (скрипт і надсилання даних)
+      expect(h["content-security-policy"]).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
+      expect(h["content-security-policy"]).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
     }
+  });
+
+  test("статистика відвідувань не вмикається поза справжнім доменом", async ({ page }) => {
+    const beacon: string[] = [];
+    page.on("request", (r) => r.url().includes("cloudflareinsights.com") && beacon.push(r.url()));
+    await page.goto("/");
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator('script[src*="cloudflareinsights"]')).toHaveCount(0);
+    expect(beacon).toEqual([]);
   });
 
   test("CSP не ламає сторінку: без порушень політики в консолі", async ({ page }) => {
