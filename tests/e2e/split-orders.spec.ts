@@ -56,7 +56,8 @@ async function openFresh(page: Page, path: string, ready: () => Promise<boolean>
     }, { timeout: 30_000, intervals: [500, 1000, 2000] })
     .toBe(true);
 }
-const dispatchNote = (page: Page) => page.getByTestId("dispatch-note");
+/** Під час потокового рендерингу Next тимчасово тримає прихований дублікат — беремо видимий */
+const dispatchNote = (page: Page) => page.getByTestId("dispatch-note").filter({ visible: true });
 
 const VIEWPORTS = [
   { name: "laptop", width: 1440, height: 900 },

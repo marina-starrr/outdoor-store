@@ -448,7 +448,7 @@ function PhotoManager({
       </ul>
       {enabled === false && (
         <p className="mt-3 rounded-xl bg-[#fff7d6] px-3 py-2 text-sm text-[#6b5800]">
-          Завантаження фото ще не налаштоване на сервері (потрібні ключі Supabase у Vercel). Поки можна вставити посилання на фото нижче.
+          Завантаження фото ще не налаштоване на сервері (потрібні ключі Supabase у Netlify). Поки можна вставити посилання на фото нижче.
         </p>
       )}
       {(uploadError || error) && <p role="alert" className="mt-2 text-sm font-semibold text-[#e5484d]">{uploadError || error}</p>}

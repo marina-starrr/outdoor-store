@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin(req);
   if ("response" in auth) return auth.response;
-  if (!uploadsEnabled()) return error("Завантаження фото не налаштоване: додайте ключі Supabase у Vercel", 503);
+  if (!uploadsEnabled()) return error("Завантаження фото не налаштоване: додайте ключі Supabase у Netlify", 503);
   if (await limited(auth.user.id)) return error("Забагато завантажень. Спробуйте за годину.", 429);
 
   const form = await req.formData().catch(() => null);

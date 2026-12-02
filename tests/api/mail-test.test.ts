@@ -36,12 +36,28 @@ describe("перевірка пошти в адмінці", () => {
     expect(r.data).toMatchObject({ ok: true, to: ADMIN });
   });
 
-  it("пошта не налаштована — підказка, що додати у Vercel", async () => {
+  it("пошта не налаштована — підказка, що додати в Netlify", async () => {
     delete process.env.MAIL_TRANSPORT;
     delete process.env.SMTP_USER;
     delete process.env.SMTP_PASS;
     const r = await sendTestMail(ADMIN);
     expect(r).toMatchObject({ ok: false, error: "Пошта не налаштована", hint: expect.stringContaining("SMTP_USER") });
+    if (!r.ok) {
+      expect(r.hint).toContain("Netlify");
+      expect(r.hint).not.toContain("Vercel");
+    }
+  });
+
+  it("сервер Zoho недоступний — підказка з правильною адресою сервера", async () => {
+    delete process.env.MAIL_TRANSPORT;
+    process.env.SMTP_USER = "info@example.com";
+    process.env.SMTP_PASS = "secret";
+    process.env.SMTP_HOST = "zoho.invalid"; // такого імені немає — помилка з'єднання
+    process.env.SMTP_PORT = "465";
+    const r = await sendTestMail(ADMIN);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.hint).toContain("smtppro.zoho.eu");
   });
 
   it("сервер недоступний — причина видна, пароль не показується", async () => {

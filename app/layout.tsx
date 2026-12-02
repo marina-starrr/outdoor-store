@@ -59,9 +59,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     <ChatWidget />
                   </Suspense>
                   {/* Статистика відвідувань (Cloudflare Web Analytics, без cookie) — лише на справжньому домені */}
-                  <Suspense fallback={null}>
-                    <SiteAnalytics />
-                  </Suspense>
+                  <SiteAnalytics />
                 </ListsProvider>
               </CartProvider>
             </NotificationsProvider>

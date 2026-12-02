@@ -72,11 +72,14 @@ test.describe("випадний список сортування", () => {
   });
 });
 
+/** Панель фільтрів. Поки Next довантажує сторінку частинами, він тримає прихований дублікат — беремо видимий */
+const filtersAside = (page: Page) => page.locator('aside[aria-label="Фільтри"]').filter({ visible: true });
+
 test.describe("фільтри категорії", () => {
   test("бренд звужує список, чип фільтра його скидає", async ({ page }) => {
     await page.goto("/catalog/tents");
     const total = (await prices(page)).length;
-    const aside = page.locator('aside[aria-label="Фільтри"]');
+    const aside = filtersAside(page);
     const label = "Nature Peak";
     const checkbox = aside.getByRole("checkbox", { name: new RegExp(`^${label}`) });
     await aside.locator("label").filter({ hasText: label }).click();
@@ -95,7 +98,7 @@ test.describe("фільтри категорії", () => {
 
   test("тип товару з назв: звужує список, потрапляє в URL і відновлюється з нього", async ({ page }) => {
     await page.goto("/catalog/lighting");
-    const aside = page.locator('aside[aria-label="Фільтри"]');
+    const aside = filtersAside(page);
     const group = aside.locator("fieldset").filter({ has: page.locator("legend", { hasText: "Тип товару" }) });
     await expect(group).toBeVisible();
     await group.locator("label").filter({ hasText: "Налобні ліхтарі" }).click();
@@ -111,7 +114,7 @@ test.describe("фільтри категорії", () => {
 
   test("місткість наметів і групи без вибору (один бренд, один колір) не показуються зайвими", async ({ page }) => {
     await page.goto("/catalog/tents");
-    const aside = page.locator('aside[aria-label="Фільтри"]');
+    const aside = filtersAside(page);
     await expect(aside.locator("legend", { hasText: "Місткість" })).toBeVisible();
     // У початкових наметах кольорів у назвах немає — фільтра «Колір» немає
     await expect(aside.locator("legend", { hasText: "Колір" })).toHaveCount(0);

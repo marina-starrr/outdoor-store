@@ -64,6 +64,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",
+    // Менше паралельних процесів збірки на комп'ютері з малою пам'яттю (напр. NEXT_BUILD_CPUS=3):
+    // типово Next бере всі ядра, і на 8 ГБ збірка падає з «out of memory». На хостингу не задано
+    ...(Number(process.env.NEXT_BUILD_CPUS) > 0 ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
   cacheComponents: true,
   // Драйвери бази завантажуються з node_modules як є (PGlite містить WASM і файли даних)

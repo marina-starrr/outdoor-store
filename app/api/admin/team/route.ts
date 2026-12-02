@@ -36,7 +36,7 @@ export async function DELETE(req: NextRequest) {
   if ("response" in auth) return auth.response;
   if (!isOwner(auth.user)) return error(ONLY_OWNER, 403);
   const email = normalizeEmail(req.nextUrl.searchParams.get("email"));
-  if (isAdminEmail(email)) return error("Власника не можна прибрати з панелі — його адреса задана в налаштуваннях Vercel (ADMIN_EMAILS)");
+  if (isAdminEmail(email)) return error("Власника не можна прибрати з панелі — його адреса задана в налаштуваннях Netlify (ADMIN_EMAILS)");
   if (!(await removeAdmin(email))) return error("Такого адміністратора немає", 404);
   await notifyAdmin(`🛡 Адміністратора прибрано: ${email}\nПрибрав(-ла): ${auth.user.email}`);
   return json({ team: await listTeam(), canManage: true });

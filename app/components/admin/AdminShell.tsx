@@ -197,7 +197,7 @@ function ConfirmAdminEmail({ email }: { email: string }) {
         {state === "error" && <p className="text-[#c53035]">{message}</p>}
         {state === "no-mail" && (
           <p className="text-left text-[#527083]">
-            Надсилання пошти ще не налаштоване (SMTP_USER і SMTP_PASS у Vercel). Підтвердьте адресу на сервері командою:
+            Надсилання пошти ще не налаштоване (SMTP_USER і SMTP_PASS у Netlify). Підтвердьте адресу на сервері командою:
             <code className="mt-2 block rounded-xl bg-[#f3f6f9] px-3 py-2 font-mono text-xs text-[#082c45]">yarn admin:verify {email}</code>
           </p>
         )}

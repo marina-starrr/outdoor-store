@@ -23,11 +23,13 @@ export const CATALOG_TAG = "catalog";
  * сторінки лишалися зі старими даними до наступної збірки. Тож не довше ніж
  * кілька хвилин дані оновлюються самі (expire ≥ 5 хв, щоб сторінки й далі
  * збиралися статично).
- * revalidate — 10 хв, а не 2: кожне перечитування — ~2 МБ трафіку Supabase на кожен
- * екземпляр (Free: 5 ГБ на місяць). Ціни постачальників і так оновлюються щогодини,
- * а замовлення завжди перевіряє ціни й залишки свіжим запитом (loadProducts)
+ * revalidate — 1 год (на Vercel було 10 хв): кожне перечитування — ~2 МБ трафіку Supabase
+ * (Free: 5 ГБ на місяць) і повільна перезбірка сторінки (до 9 с на Netlify, ліміт 10 с).
+ * На Netlify кеш спільний (Durable cache), а invalidateCatalog() скидає його при кожній
+ * справжній зміні (адмінка, синхронізація постачальника) — тож довший термін не робить
+ * дані застарілими. Замовлення завжди перевіряє ціни й залишки свіжим запитом (loadProducts)
  */
-const CATALOG_LIFE = { stale: 60, revalidate: 600, expire: 86_400 };
+const CATALOG_LIFE = { stale: 60, revalidate: 3_600, expire: 86_400 };
 
 const PRODUCT_COLUMNS =
   "id, name, category, brand, price, old_price, hit, is_new, stock, hidden, description, custom_image, popularity, specs, capacity, image, photo, attrs, updated_at, images, on_request";

@@ -177,14 +177,19 @@ export async function sendTestMail(to: string): Promise<{ ok: true } | { ok: fal
     g.__fcSmtp = undefined;
     const err = e as Error & { code?: string; responseCode?: number; response?: string };
     const error = [err.code, err.responseCode, err.response ?? err.message].filter(Boolean).join(" · ").slice(0, 400);
+    const zoho = /zoho/i.test(process.env.SMTP_HOST ?? "");
     const hint =
       err.code === "EAUTH" || err.responseCode === 535
-        ? "Gmail не прийняв логін або пароль: створіть новий пароль додатка в Google-акаунті магазину (Безпека → Паролі додатків), замініть SMTP_PASS у Vercel і зробіть Redeploy. Перевірте й SMTP_USER — повна адреса Gmail."
-        : /ETIMEDOUT|ECONNECTION|ESOCKET/.test(err.code ?? "")
-          ? "Немає з'єднання з поштовим сервером — перевірте SMTP_HOST і SMTP_PORT або спробуйте пізніше."
-          : err.message === "Пошта не налаштована"
-            ? "У Vercel немає SMTP_USER і SMTP_PASS (або RESEND_API_KEY і MAIL_FROM)."
-            : undefined;
+        ? zoho
+          ? "Zoho не прийняв логін або пароль: створіть новий пароль застосунку (Zoho → My Account → Security → App Passwords), замініть SMTP_PASS у Netlify (Site configuration → Environment variables) і зробіть новий деплой. SMTP_USER — повна адреса, напр. info@familycamping.pp.ua."
+          : "Поштовий сервер не прийняв логін або пароль: створіть новий пароль застосунку у своїй пошті, замініть SMTP_PASS у Netlify (Site configuration → Environment variables) і зробіть новий деплой. Перевірте й SMTP_USER — повна адреса скриньки."
+        : err.responseCode === 553 || err.responseCode === 550
+          ? "Сервер відхилив адресу відправника: у Netlify видаліть MAIL_FROM або впишіть у нього ту саму адресу, що й SMTP_USER."
+          : /ETIMEDOUT|ECONNECTION|ESOCKET|EDNS/.test(err.code ?? "")
+            ? `Немає з'єднання з поштовим сервером — перевірте SMTP_HOST${zoho ? " (для Zoho: smtppro.zoho.eu)" : ""} і SMTP_PORT (465) або спробуйте пізніше.`
+            : err.message === "Пошта не налаштована"
+              ? "У Netlify (Site configuration → Environment variables) немає SMTP_USER і SMTP_PASS (або RESEND_API_KEY і MAIL_FROM)."
+              : undefined;
     return { ok: false, error, ...(hint ? { hint } : {}) };
   }
 }
