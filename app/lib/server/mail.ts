@@ -8,8 +8,8 @@ import { dataDir } from "./db";
  * Надсилання листів. Пошта магазину — info@familycamping.pp.ua (скринька в Zoho Mail, EU).
  * Два способи (Netlify → Site configuration → Environment variables; після зміни — новий деплой):
  *
- * 1. SMTP поштової скриньки (Zoho на платному тарифі, Gmail тощо):
- *      SMTP_HOST=smtp.zoho.eu   (без нього — Gmail)
+ * 1. SMTP поштової скриньки (Zoho, Gmail тощо):
+ *      SMTP_HOST=smtppro.zoho.eu   (Zoho для власного домену; без нього — Gmail)
  *      SMTP_USER=info@familycamping.pp.ua
  *      SMTP_PASS=пароль застосунку (Zoho → My Account → Security → App Passwords)
  *    Необов'язково: SMTP_PORT (типово 465), MAIL_FROM="Family Camping <адреса>"
