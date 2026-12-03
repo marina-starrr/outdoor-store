@@ -25,8 +25,10 @@ test("під час акції: смуга про безкоштовну дос�
     expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(200, 16, 46)");
     expect(await bar.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
     expect(await bar.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("svg");
-    const box = (await bar.boundingBox())!;
-    expect(box.height, "текст смуги вміщається у 2 рядки").toBeLessThan(80);
+    // Бігучий рядок: стрічка рухається, у смузі — один рядок
+    const track = bar.locator(".promo-marquee-track");
+    expect(await track.evaluate((el) => getComputedStyle(el).animationName)).toBe("promo-marquee");
+    expect((await bar.boundingBox())!.height, "смуга в один рядок").toBeLessThan(70);
     await expect(page.getByText("Доставка по всій Україні Новою поштою та Укрпоштою")).toHaveCount(0);
     // Шапка — фірмова синя (не графітова)
     expect(await page.locator("header").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 126, 183)");
@@ -35,6 +37,14 @@ test("під час акції: смуга про безкоштовну дос�
   }
   await page.getByTestId("promo-bar").click();
   await expect(page).toHaveURL("/delivery");
+
+  // Анімації вимкнено в системі — замість бігучого рядка нерухомий напис
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Next тримає попередню сторінку прихованою в DOM — беремо видиму смугу
+  const visibleBar = page.getByTestId("promo-bar").filter({ visible: true });
+  await expect(visibleBar.locator(".promo-static")).toBeVisible();
+  await expect(visibleBar.locator(".promo-marquee")).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.getByTestId("free-shipping-callout")).toContainText("з 3 грудня 2026 до 3 січня 2027");
 });
 

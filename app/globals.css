@@ -58,22 +58,18 @@
   }
 
   /*
-   * Новорічна смуга акції вгорі сайту: червоний фон зі сніжинками-цятками,
-   * зверху й знизу — гірлянда (зелений дріт і кольорові лампочки, SVG-візерунок)
+   * Новорічна смуга акції вгорі сайту: червона, зверху й знизу — «в'язаний»
+   * скандинавський візерунок (як на новорічному светрі: лінія, ромбики й хрестики),
+   * посередині — бігучий рядок
    */
   .promo-bar {
-    --garland: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14'%3E%3Cpath d='M0 3Q12 11 24 3Q36 11 48 3Q60 11 72 3Q84 11 96 3' fill='none' stroke='%231d5c38' stroke-width='1.6'/%3E%3Cg fill='%231d5c38'%3E%3Crect x='10.8' y='5.6' width='2.4' height='2.2' rx='.5'/%3E%3Crect x='34.8' y='5.6' width='2.4' height='2.2' rx='.5'/%3E%3Crect x='58.8' y='5.6' width='2.4' height='2.2' rx='.5'/%3E%3Crect x='82.8' y='5.6' width='2.4' height='2.2' rx='.5'/%3E%3C/g%3E%3Cellipse cx='12' cy='10.2' rx='2.7' ry='3.4' fill='%23ffd51f'/%3E%3Cellipse cx='36' cy='10.2' rx='2.7' ry='3.4' fill='%233ddc84'/%3E%3Cellipse cx='60' cy='10.2' rx='2.7' ry='3.4' fill='%23ffffff'/%3E%3Cellipse cx='84' cy='10.2' rx='2.7' ry='3.4' fill='%237fd3ff'/%3E%3C/svg%3E");
+    --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Crect y='1.4' width='24' height='1.2' fill='%23fff'/%3E%3Cpath d='M6 4 9.2 7.4 6 10.8 2.8 7.4z' fill='%23fff'/%3E%3Ccircle cx='6' cy='7.4' r='1' fill='%239e0c23'/%3E%3Cpath d='M18 5.2v4.4M15.8 7.4h4.4' stroke='%23fff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
     position: relative;
     display: block;
-    padding: 18px 16px;
+    overflow: hidden;
+    padding: 21px 0;
     background-color: #c8102e;
-    background-image:
-      radial-gradient(circle, rgba(255, 255, 255, 0.22) 1px, transparent 1.6px),
-      radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1.6px);
-    background-size: 22px 22px, 31px 31px;
-    background-position: 0 0, 11px 9px;
     color: #fff;
-    text-align: center;
     font-size: 0.8125rem;
     line-height: 1.35;
     letter-spacing: 0.02em;
@@ -81,7 +77,7 @@
   }
 
   .promo-bar:hover {
-    background-color: #b00d27;
+    background-color: #b70e2a;
   }
 
   .promo-bar::before,
@@ -90,8 +86,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    height: 14px;
-    background: var(--garland) repeat-x;
+    height: 12px;
+    background: #9e0c23 var(--knit) repeat-x;
     pointer-events: none;
   }
 
@@ -99,23 +95,76 @@
     top: 0;
   }
 
-  /* Знизу — та сама гірлянда, віддзеркалена й зсунута, щоб лампочки не стояли одна під одною */
+  /* Знизу — той самий візерунок, віддзеркалений і зсунутий: під ромбиком — хрестик */
   .promo-bar::after {
     bottom: 0;
     transform: scaleY(-1);
-    background-position: 48px 0;
+    background-position: 12px 0;
   }
 
-  .promo-bar-text {
+  .promo-marquee {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* Дві однакові половини; зсув на -50% повертає стрічку в той самий вигляд — безшовно */
+  .promo-marquee-track {
+    display: inline-flex;
+    width: max-content;
+    animation: promo-marquee 50s linear infinite;
+  }
+
+  .promo-bar:hover .promo-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .promo-marquee-half {
+    display: inline-flex;
+  }
+
+  .promo-marquee-item {
     display: inline-flex;
     align-items: center;
-    gap: 0.6em;
+    gap: 0.5em;
+    padding-right: 3.5em;
     font-weight: 600;
   }
 
-  .promo-bar-text b {
+  .promo-marquee-item b,
+  .promo-static b {
     font-weight: 900;
     letter-spacing: 0.06em;
+  }
+
+  .promo-flake {
+    color: #ffd51f;
+  }
+
+  .promo-static {
+    display: none;
+    padding-inline: 16px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  @keyframes promo-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* Анімації вимкнено в системі — нерухомий напис */
+  @media (prefers-reduced-motion: reduce) {
+    .promo-marquee {
+      display: none;
+    }
+    .promo-static {
+      display: block;
+    }
   }
 
   @media (min-width: 640px) {

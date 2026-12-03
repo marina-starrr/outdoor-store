@@ -18,7 +18,8 @@ test("помилка в браузері — сторінка один раз п
   await page.goto("/test-error");
   // Перше падіння → автоматичне перезавантаження; друге за 30 с — уже повідомлення (без нескінченного циклу)
   await expect(page.getByRole("heading", { name: "Сторінка не відкрилась" })).toBeVisible({ timeout: 15_000 });
-  expect(loads).toBe(2);
+  // Заголовок може з'явитись раніше за подію load другого завантаження — чекаємо її
+  await expect.poll(() => loads).toBe(2);
   await expect(page.getByText("This page couldn")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Оновити сторінку" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Назад" })).toBeVisible();

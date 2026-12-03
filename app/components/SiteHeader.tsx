@@ -11,6 +11,8 @@ import Icon, { type IconName } from "./Icon";
 import { navLinks } from "./data";
 import HeaderSearch from "./HeaderSearch";
 import { FREE_SHIPPING_DATES, FREE_SHIPPING_FROM } from "./shop-config";
+
+const PROMO_TEXT = `БЕЗКОШТОВНА ДОСТАВКА! З ${FREE_SHIPPING_DATES} на суму від ${FREE_SHIPPING_FROM} грн`;
 import { useFreeShippingPromo } from "./free-shipping";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
@@ -104,14 +106,27 @@ export default function SiteHeader({
     <>
       {/* Під час акції — про безкоштовну доставку, після 03.01 — знову звичайний напис (само, без деплою) */}
       {promo ? (
-        // Червона смуга з новорічною гірляндою зверху й знизу (globals.css → .promo-bar)
+        // Червона смуга з «в'язаним» новорічним візерунком і бігучим рядком (globals.css → .promo-bar)
         <Link href="/delivery" data-testid="promo-bar" className="promo-bar">
-          <span className="promo-bar-text">
-            <span aria-hidden="true">❄</span>
-            <span>
-              <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
+          <span className="sr-only">{PROMO_TEXT}</span>
+          {/* Дві однакові половини: стрічка зсувається на половину — і рух безшовний */}
+          <span className="promo-marquee" aria-hidden="true">
+            <span className="promo-marquee-track">
+              {[0, 1].map((half) => (
+                <span key={half} className="promo-marquee-half">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <span key={i} className="promo-marquee-item">
+                      <span className="promo-flake">❄</span>
+                      <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
+                    </span>
+                  ))}
+                </span>
+              ))}
             </span>
-            <span aria-hidden="true">❄</span>
+          </span>
+          {/* Для тих, хто вимкнув анімації в системі, — нерухомий напис */}
+          <span className="promo-static" aria-hidden="true">
+            <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
           </span>
         </Link>
       ) : (
