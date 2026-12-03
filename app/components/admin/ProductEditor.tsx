@@ -17,6 +17,7 @@ import { inputCls } from "../form-ui";
 import { MAX_IMAGES, validateProduct, type ProductErrors } from "../../lib/admin-product";
 import { PLACEHOLDER_PHOTO, resizeImage } from "../photo";
 import { adminFetch, type ApiError } from "./api";
+import { UploadsOffNote } from "./AdminShell";
 import { uploadProductPhoto } from "./photo-upload";
 import { discountsEnabled } from "../shop-config";
 import { CERTIFICATE_CATEGORIES, isKnifeAccessory, needsCertificate } from "../../lib/certificates";
@@ -356,13 +357,17 @@ function PhotoManager({
   update: (fn: (prev: string[]) => string[]) => void;
 }) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [local, setLocal] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadError, setUploadError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    adminFetch<{ enabled: boolean }>("/api/admin/uploads")
-      .then((d) => setEnabled(d.enabled))
+    adminFetch<{ enabled: boolean; local?: boolean }>("/api/admin/uploads")
+      .then((d) => {
+        setEnabled(d.enabled);
+        setLocal(!!d.local);
+      })
       .catch(() => setEnabled(false));
   }, []);
 
@@ -448,9 +453,7 @@ function PhotoManager({
         )}
       </ul>
       {enabled === false && (
-        <p className="mt-3 rounded-xl bg-[#fff7d6] px-3 py-2 text-sm text-[#6b5800]">
-          Завантаження фото ще не налаштоване на сервері (потрібні ключі Supabase у Netlify). Поки можна вставити посилання на фото нижче.
-        </p>
+        <UploadsOffNote local={local} after="Поки можна вставити посилання на фото нижче." className="mt-3 !text-sm" />
       )}
       {(uploadError || error) && <p role="alert" className="mt-2 text-sm font-semibold text-[#e5484d]">{uploadError || error}</p>}
     </div>

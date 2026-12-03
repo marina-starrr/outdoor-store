@@ -227,6 +227,21 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
   return <section className={`rounded-[22px] bg-white p-5 shadow-[0_10px_30px_rgba(79,93,101,.08)] sm:p-6 ${className}`}>{children}</section>;
 }
 
+/**
+ * Чому кнопки «Завантажити фото» немає. local — адмінку відкрито на комп'ютері
+ * (локальний запуск із живою базою): там завантаження вимкнене навмисно, а на сайті працює
+ */
+export function UploadsOffNote({ local, after, className = "" }: { local: boolean; after?: string; className?: string }) {
+  return (
+    <p className={`rounded-xl bg-[#fff7d6] px-3 py-2 text-xs text-[#6b5800] ${className}`}>
+      {local
+        ? "Адмінку відкрито на цьому комп'ютері, а не на сайті: тут завантаження фото вимкнене, щоб у живу базу не потрапили файли, яких на сайті немає. Завантажуйте фото в адмінці на сайті — там воно працює."
+        : "Завантаження фото не налаштоване на сайті: потрібні ключі Supabase (SUPABASE_URL і SUPABASE_SECRET_KEY) у Netlify."}
+      {after && ` ${after}`}
+    </p>
+  );
+}
+
 /** Повідомлення про помилку завантаження з кнопкою повтору */
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (

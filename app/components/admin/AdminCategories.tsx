@@ -7,7 +7,7 @@ import { DEFAULT_CATEGORY_IMAGE, setCategories, type CategoryInfo } from "../cat
 import { Field, inputCls } from "../form-ui";
 import Icon from "../Icon";
 import { resizeImage } from "../photo";
-import AdminShell, { LoadError, Panel } from "./AdminShell";
+import AdminShell, { LoadError, Panel, UploadsOffNote } from "./AdminShell";
 import { ApiError, adminFetch, useAdminData } from "./api";
 import { uploadProductPhoto } from "./photo-upload";
 
@@ -176,14 +176,18 @@ function CategoryEditor({
   const [busy, setBusy] = useState<"save" | "photo" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploadsEnabled, setUploadsEnabled] = useState<boolean | null>(null);
+  const [uploadsLocal, setUploadsLocal] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const isNew = !category;
 
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     panelRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
-    adminFetch<{ enabled: boolean }>("/api/admin/uploads")
-      .then((d) => setUploadsEnabled(d.enabled))
+    adminFetch<{ enabled: boolean; local?: boolean }>("/api/admin/uploads")
+      .then((d) => {
+        setUploadsEnabled(d.enabled);
+        setUploadsLocal(!!d.local);
+      })
       .catch(() => setUploadsEnabled(false));
   }, []);
 
@@ -326,7 +330,7 @@ function CategoryEditor({
                 )}
               </div>
               {uploadsEnabled === false && (
-                <p className="mt-2 rounded-xl bg-[#fff7d6] px-3 py-2 text-xs text-[#6b5800]">Завантаження фото не налаштоване на сервері (потрібні ключі Supabase у Netlify).</p>
+                <UploadsOffNote local={uploadsLocal} className="mt-2" />
               )}
               {errors.image && <p className="mt-1.5 text-xs font-semibold text-[#e5484d]">{errors.image}</p>}
             </div>

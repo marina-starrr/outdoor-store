@@ -2,16 +2,21 @@ import { randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { UPLOAD_FULL, UPLOAD_SMALL } from "../../../components/photo";
 import { error, json, rateLimiter, requireAdmin } from "../../../lib/server/auth";
+import { isHosted } from "../../../lib/server/hosting";
 import { MAX_FILE_BYTES, detectPhotoType, savePhoto, uploadsEnabled } from "../../../lib/server/photo-storage";
 
 /** Не більше 300 фото на годину — захист від випадкового циклу, а не від адміна */
 const limited = rateLimiter("photo-upload", 300, 60 * 60_000);
 
-/** Чи увімкнене завантаження (адмінка показує кнопку або підказку) */
+/**
+ * Чи увімкнене завантаження (адмінка показує кнопку або підказку).
+ * local — адмінку відкрито на комп'ютері власника, а не на сайті: там завантаження
+ * вимкнене навмисно (жива база без ключа сховища), і підказка має бути інша
+ */
 export async function GET(req: NextRequest) {
   const auth = await requireAdmin(req);
   if ("response" in auth) return auth.response;
-  return json({ enabled: uploadsEnabled() });
+  return json({ enabled: uploadsEnabled(), local: !isHosted() });
 }
 
 /**

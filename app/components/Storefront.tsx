@@ -7,6 +7,7 @@ import { useCart } from "./Cart";
 import Icon from "./Icon";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
+import { Snowfall, useHolidaySeason } from "./HolidayDecor";
 import RecentlyViewed from "./RecentlyViewed";
 import { useCatalog } from "./Catalog";
 import { SHOWCASE_SIZE } from "../lib/catalog-seeds";
@@ -27,6 +28,7 @@ const DEFAULT_HERO = {
 
 /** heroImage — фонове фото з адмінки («Головна сторінка»); null — стандартне */
 export default function Storefront({ heroImage = null }: { heroImage?: string | null }) {
+  const holiday = useHolidaySeason();
   const hero = heroImage
     ? { src: resizeImage(heroImage, UPLOAD_FULL), srcSet: imageSrcSet(heroImage, [640, 1280, 1920]), alt: "Відпочинок на природі з Family Camping" }
     : DEFAULT_HERO;
@@ -108,6 +110,8 @@ export default function Storefront({ heroImage = null }: { heroImage?: string | 
             className="absolute inset-0 -z-10"
             style={{ background: "radial-gradient(ellipse 46% 44% at 50% 44%, rgba(0,0,0,.34), rgba(0,0,0,.2) 55%, transparent 100%)" }}
           />
+          {/* Новорічний сніг — над фото, під написом */}
+          {holiday && <Snowfall />}
 
           <div className="mx-auto flex min-h-[680px] max-w-[1440px] items-center justify-center px-5 pb-36 pt-24 text-center lg:min-h-[720px] lg:px-8">
             <div>

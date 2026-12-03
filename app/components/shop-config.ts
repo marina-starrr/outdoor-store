@@ -60,6 +60,21 @@ export const freeShippingActive = (now: Date = new Date()) => {
   return t >= FREE_SHIPPING_START && t < FREE_SHIPPING_END;
 };
 
+/* ---------- Новорічні прикраси ---------- */
+
+/*
+ * Шапка Діда Мороза на логотипі, кульки під шапкою сайту, сніг на банері головної,
+ * гілочки на смузі акції. З 03.12.2026 до 14.01.2027 включно (до Старого Нового року),
+ * потім зникають самі
+ */
+const HOLIDAY_START = Date.parse("2026-12-03T00:00:00+02:00");
+const HOLIDAY_END = Date.parse("2027-01-15T00:00:00+02:00");
+
+export const holidaySeason = (now: Date = new Date()) => {
+  const t = now.getTime();
+  return t >= HOLIDAY_START && t < HOLIDAY_END;
+};
+
 /* ---------- Відправка ---------- */
 
 /** До котрої години (за Києвом) замовлення в будні відправляємо того ж дня */

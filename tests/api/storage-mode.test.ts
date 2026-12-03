@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as adminShell from "../../app/components/admin/AdminShell";
 import { uploadsEnabled } from "../../app/lib/server/photo-storage";
 
 /*
@@ -32,6 +35,14 @@ describe("сховище файлів", () => {
   it("жива база без ключа сховища — завантаження вимкнене (не пише локальні адреси в живу базу)", () => {
     env({ POSTGRES_URL: "postgres://user:pass@db.example:6543/postgres" });
     expect(uploadsEnabled()).toBe(false);
+  });
+
+  it("підказка в адмінці: на комп'ютері — «відкрито не на сайті», на Netlify — «додайте ключі»", () => {
+    const { UploadsOffNote } = adminShell;
+    const text = (local: boolean) => renderToStaticMarkup(createElement(UploadsOffNote, { local }));
+    expect(text(true)).toContain("Адмінку відкрито на цьому комп"); // апостроф у HTML — &#x27;
+    expect(text(true)).not.toContain("Netlify");
+    expect(text(false)).toContain("ключі Supabase");
   });
 
   it("жива база з ключем сховища — Supabase", () => {

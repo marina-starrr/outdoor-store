@@ -46,7 +46,7 @@ describe("Р·Р°РІР°РЅС‚Р°Р¶РµРЅРЅСЏ С„РѕС‚Рѕ �
   });
 
   it("Сѓ С‚РµСЃС‚Р°С… СЃС…РѕРІРёС‰Рµ вЂ” С‚РёРјС‡Р°СЃРѕРІР° С‚РµРєР° (РЅРµ Supabase)", async () => {
-    expect((await call(uploads.GET, { method: "GET", cookie: admin })).data).toEqual({ enabled: true });
+    expect((await call(uploads.GET, { method: "GET", cookie: admin })).data).toEqual({ enabled: true, local: true });
   });
 
   it("Р·Р±РµСЂС–РіР°С” РґРІР° СЂРѕР·РјС–СЂРё Р№ РІС–РґРґР°С” С—С…", async () => {

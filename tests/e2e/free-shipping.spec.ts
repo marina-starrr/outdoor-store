@@ -30,8 +30,8 @@ test("під час акції: смуга про безкоштовну дос�
     expect(await track.evaluate((el) => getComputedStyle(el).animationName)).toBe("promo-marquee");
     expect((await bar.boundingBox())!.height, "смуга в один рядок").toBeLessThan(70);
     await expect(page.getByText("Доставка по всій Україні Новою поштою та Укрпоштою")).toHaveCount(0);
-    // Шапка — фірмова синя (не графітова)
-    expect(await page.locator("header").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 126, 183)");
+    // Шапка — темно-синя, як в адмін-панелі (не графітова)
+    expect(await page.locator("header").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(8, 44, 69)");
     await page.screenshot({ path: `test-results/promo-bar-${viewport.width}.png`, clip: { x: 0, y: 0, width: viewport.width, height: 160 } });
     await expectNoHorizontalScroll(page);
   }

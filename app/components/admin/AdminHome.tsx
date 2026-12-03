@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Icon from "../Icon";
 import { resizeImage } from "../photo";
-import AdminShell, { LoadError, Panel } from "./AdminShell";
+import AdminShell, { LoadError, Panel, UploadsOffNote } from "./AdminShell";
 import { ApiError, adminFetch, useAdminData } from "./api";
 import { uploadProductPhoto } from "./photo-upload";
 
@@ -31,10 +31,14 @@ function HomeView() {
   const [busy, setBusy] = useState<"photo" | "save" | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [uploadsEnabled, setUploadsEnabled] = useState<boolean | null>(null);
+  const [uploadsLocal, setUploadsLocal] = useState(false);
 
   useEffect(() => {
-    adminFetch<{ enabled: boolean }>("/api/admin/uploads")
-      .then((d) => setUploadsEnabled(d.enabled))
+    adminFetch<{ enabled: boolean; local?: boolean }>("/api/admin/uploads")
+      .then((d) => {
+        setUploadsEnabled(d.enabled);
+        setUploadsLocal(!!d.local);
+      })
       .catch(() => setUploadsEnabled(false));
   }, []);
 
@@ -133,7 +137,7 @@ function HomeView() {
           )}
         </div>
         {uploadsEnabled === false && (
-          <p className="mt-3 rounded-xl bg-[#fff7d6] px-3 py-2 text-xs text-[#6b5800]">Завантаження фото не налаштоване на сервері (потрібні ключі Supabase у Netlify).</p>
+          <UploadsOffNote local={uploadsLocal} className="mt-3" />
         )}
       </Panel>
     </div>
