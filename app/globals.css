@@ -63,7 +63,7 @@
    * посередині — бігучий рядок
    */
   .promo-bar {
-    --promo-bg: #c8102e;
+    --promo-bg: #a20721;
     --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Crect y='1.4' width='24' height='1.2' fill='%23fff'/%3E%3Cpath d='M6 4 9.2 7.4 6 10.8 2.8 7.4z' fill='%23fff'/%3E%3Ccircle cx='6' cy='7.4' r='1' fill='%239e0c23'/%3E%3Cpath d='M18 5.2v4.4M15.8 7.4h4.4' stroke='%23fff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
     position: relative;
     display: block;
@@ -78,7 +78,7 @@
   }
 
   .promo-bar:hover {
-    --promo-bg: #b70e2a;
+    --promo-bg: #a20721;
   }
 
   .promo-bar::before,
@@ -140,6 +140,18 @@
 
   .promo-flake {
     color: #ffd51f;
+  }
+
+  /* Розділювач у бігучому рядку: гілочка — сніжинка — гілочка */
+  .promo-sep {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15em;
+    margin-right: 0.35em;
+  }
+
+  .promo-mini-sprig {
+    flex-shrink: 0;
   }
 
   .promo-static {

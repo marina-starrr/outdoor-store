@@ -21,6 +21,9 @@ test("у новорічний період — прикраси на всіх е
     const header = page.locator("header").first();
     await expect(header.getByTestId("santa-hat")).toBeVisible();
     await expect(page.getByTestId("promo-bar").getByTestId("promo-sprig")).toHaveCount(2);
+    // У бігучому рядку біля кожної сніжинки — дві гілочки
+    const sep = page.getByTestId("promo-bar").getByTestId("promo-sep").first();
+    await expect(sep.locator(".promo-mini-sprig")).toHaveCount(2);
     await expect(page.getByTestId("snowfall")).toBeVisible();
     // Кульки: на телефоні — по одній з кожного боку, на ширших екранах — більше
     const baubles = header.getByTestId("hanging-baubles").locator(".hanging-bauble").filter({ visible: true });

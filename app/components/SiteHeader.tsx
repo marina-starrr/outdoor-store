@@ -14,7 +14,7 @@ import { FREE_SHIPPING_DATES, FREE_SHIPPING_FROM } from "./shop-config";
 
 const PROMO_TEXT = `БЕЗКОШТОВНА ДОСТАВКА! З ${FREE_SHIPPING_DATES} на суму від ${FREE_SHIPPING_FROM} грн`;
 import { useFreeShippingPromo } from "./free-shipping";
-import { FirSprig, HangingBaubles, SantaHat, useHolidaySeason } from "./HolidayDecor";
+import { FirSprig, HangingBaubles, MiniSprig, SantaHat, useHolidaySeason } from "./HolidayDecor";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
   const box =
@@ -120,7 +120,11 @@ export default function SiteHeader({
                 <span key={half} className="promo-marquee-half">
                   {Array.from({ length: 6 }, (_, i) => (
                     <span key={i} className="promo-marquee-item">
-                      <span className="promo-flake">❄</span>
+                      <span className="promo-sep" data-testid="promo-sep">
+                        <MiniSprig />
+                        <span className="promo-flake">❄</span>
+                        <MiniSprig flip />
+                      </span>
                       <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
                     </span>
                   ))}

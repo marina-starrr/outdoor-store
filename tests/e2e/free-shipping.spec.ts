@@ -22,7 +22,7 @@ test("під час акції: смуга про безкоштовну дос�
     const bar = page.getByTestId("promo-bar");
     await expect(bar).toContainText("БЕЗКОШТОВНА ДОСТАВКА! З 03.12 до 03.01 на суму від 5000 грн");
     // Червоний фон, білий текст, гірлянда зверху й знизу
-    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(200, 16, 46)");
+    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(162, 7, 33)"); // #a20721 — відтінок, обраний власницею
     expect(await bar.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
     expect(await bar.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("svg");
     // Бігучий рядок: стрічка рухається, у смузі — один рядок

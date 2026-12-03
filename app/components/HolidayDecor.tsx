@@ -104,6 +104,21 @@ export function FirSprig({ flip = false }: { flip?: boolean }) {
   );
 }
 
+/** Маленька гілочка біля сніжинки в бігучому рядку. flip — для правого боку */
+export function MiniSprig({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 30 16" width="30" height="16" className="promo-mini-sprig" aria-hidden="true" style={flip ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M29 8.5C20 8.2 11 7.4 1.5 5.5" stroke="#14492b" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      <g stroke="#3fa66b" strokeWidth="1.6" strokeLinecap="round">
+        <path d="M6 6.4 8.6 1.8M11.5 7.2 14.2 2.4M17 7.8 19.8 3M22.5 8.2 25.2 3.6" />
+        <path d="M6 6.4 8 11.4M11.5 7.2 13.4 12.4M17 7.8 18.8 13M22.5 8.2 24.2 13.4" />
+      </g>
+      <circle cx="15" cy="12.6" r="1.9" fill="#fff" />
+      <circle cx="9" cy="2.6" r="1.5" fill="#ffd51f" />
+    </svg>
+  );
+}
+
 /* Сніг на банері головної: положення й швидкість — з номера сніжинки (однакові на сервері й у браузері) */
 const FLAKES = Array.from({ length: 36 }, (_, i) => {
   const r = (n: number) => ((i * 9301 + n * 49297) % 233280) / 233280;
