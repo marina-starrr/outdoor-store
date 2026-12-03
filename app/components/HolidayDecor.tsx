@@ -73,18 +73,39 @@ export function HangingDecor({ leftSide = true }: { leftSide?: boolean }) {
   );
 }
 
-/* Сніг на банері головної: положення й швидкість — з номера сніжинки (однакові на сервері й у браузері) */
-const FLAKES = Array.from({ length: 40 }, (_, i) => {
-  const r = (n: number) => (((i + 1) * 9301 + n * 49297) % 233280) / 233280;
+/**
+ * Псевдовипадкове число 0…1 з цілого «зерна» (mulberry32) — однакове на сервері й у браузері.
+ * (Попередня лінійна формула давала майже однакові сніжинки через кожні 25 — вони падали парами.)
+ */
+function seeded(seed: number) {
+  let t = (seed + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+const FLAKE_COUNT = 40;
+
+/*
+ * Сніг на банері головної: кожна сніжинка — у своїй смужці по ширині, а мить старту
+ * перемішана кроком 17 (взаємно простим із 40): сусіди по ширині стартують далеко
+ * одна від одної в часі — разом не падають. Розмір, швидкість, знос — випадкові
+ */
+const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => {
+  const r = (n: number) => seeded(i * 101 + n * 7919);
+  const duration = 9 + r(3) * 10;
   return {
-    left: r(1) * 100,
+    left: ((i + r(1)) / FLAKE_COUNT) * 100,
     size: 3 + r(2) * 5,
-    duration: 9 + r(3) * 10,
-    delay: -r(4) * 18,
+    duration,
+    delay: -duration * ((((i * 17) % FLAKE_COUNT) + r(4) * 0.5) / FLAKE_COUNT),
     drift: (r(5) - 0.5) * 70,
     opacity: 0.6 + r(6) * 0.4,
   };
 });
+
+/** Для тестів: параметри сніжинок */
+export const SNOWFLAKES = FLAKES;
 
 export function Snowfall() {
   return (
