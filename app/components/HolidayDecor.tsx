@@ -51,10 +51,14 @@ const HANGING = [
   { name: "baubles-stripes", left: 96, phone: true },
 ];
 
-export function HangingDecor() {
+/**
+ * leftSide — чи вішати кульки й ліворуч. На головній — так (там під шапкою фото),
+ * на інших сторінках ліворуч під шапкою «хлібні крихти» й заголовок — лише праворуч
+ */
+export function HangingDecor({ leftSide = true }: { leftSide?: boolean }) {
   return (
     <div className="hanging-decor" aria-hidden="true" data-testid="hanging-decor">
-      {HANGING.map((d, i) => (
+      {HANGING.filter((d) => leftSide || d.left > 50).map((d, i) => (
         <img
           key={d.name}
           src={src(d.name)}

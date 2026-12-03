@@ -268,7 +268,7 @@ export default function SiteHeader({
         </div>
 
         {/* Кульки звисають із нижнього краю шапки (над відкритим меню — ні) */}
-        {holiday && !menuOpen && <HangingDecor />}
+        {holiday && !menuOpen && <HangingDecor leftSide={pathname === "/"} />}
 
         {menuOpen && (
           <div className="border-t border-white/10 bg-white px-5 py-5 text-[#082c45] xl:hidden">

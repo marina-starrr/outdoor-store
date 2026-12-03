@@ -40,6 +40,15 @@ test("у новорічний період — прикраси на всіх е
     await expectNoHorizontalScroll(page);
     await page.screenshot({ path: `test-results/holiday-${viewport.width}.png` });
   }
+  // На інших сторінках ліворуч під шапкою — «хлібні крихти» й заголовок: кульки лише праворуч
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/catalog");
+    const items = page.locator("header").first().getByTestId("hanging-decor").locator("img").filter({ visible: true });
+    await expect(items).toHaveCount(viewport.width < 768 ? 1 : 2);
+    for (const img of await items.all()) expect((await img.boundingBox())!.x).toBeGreaterThan(viewport.width / 2);
+  }
+
   // Кульки не заважають: логотип і далі веде на головну
   await page.goto("/catalog");
   await page.getByRole("link", { name: "На головну" }).first().click();
