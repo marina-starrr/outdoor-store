@@ -34,12 +34,19 @@ test("у новорічний період — прикраси на всіх е
     await corner.scrollIntoViewIfNeeded();
     await expect.poll(() => loaded(corner)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));
-    // Попередніх прикрас (шапка Діда Мороза, сніг) уже немає
+    // Сніг на банері головної — рухається й не заважає клікам
+    const snow = page.getByTestId("snowfall");
+    await expect(snow).toBeVisible();
+    expect(await snow.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+    expect(await snow.locator(".snowflake").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("snow-fall");
     await expect(page.getByTestId("santa-hat")).toHaveCount(0);
-    await expect(page.getByTestId("snowfall")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     await page.screenshot({ path: `test-results/holiday-${viewport.width}.png` });
   }
+  // Сніг — лише на головній
+  await page.goto("/catalog");
+  await expect(page.getByTestId("snowfall").filter({ visible: true })).toHaveCount(0);
+
   // На інших сторінках ліворуч під шапкою — «хлібні крихти» й заголовок: кульки лише праворуч
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
@@ -55,12 +62,13 @@ test("у новорічний період — прикраси на всіх е
   await expect(page).toHaveURL("/");
 });
 
-test("кульки не гойдаються, якщо в системі вимкнено анімації", async ({ page }) => {
+test("кульки не гойдаються й снігу немає, якщо в системі вимкнено анімації", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-20T12:00:00+02:00"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const item = page.getByTestId("hanging-decor").locator("img").first();
   expect(await item.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  await expect(page.getByTestId("snowfall")).toBeHidden();
 });
 
 test("після 14.01.2027 прикрас немає", async ({ page }) => {
@@ -68,5 +76,6 @@ test("після 14.01.2027 прикрас немає", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("hanging-decor")).toHaveCount(0);
   await expect(page.getByTestId("corner-baubles")).toHaveCount(0);
+  await expect(page.getByTestId("snowfall")).toHaveCount(0);
   await expect(page.getByTestId("promo-bar")).toHaveCount(0);
 });

@@ -259,8 +259,38 @@
     }
   }
 
-  /* Анімації вимкнено в системі — нерухомий напис, кульки не гойдаються */
+  /* Сніг на банері головної: над фото, під написом */
+  .snowfall {
+    position: absolute;
+    inset: 0;
+    z-index: -5;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .snowflake {
+    position: absolute;
+    top: -12px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+    animation: snow-fall linear infinite;
+  }
+
+  @keyframes snow-fall {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(var(--drift, 0px), 760px, 0);
+    }
+  }
+
+  /* Анімації вимкнено в системі — нерухомий напис, кульки не гойдаються, снігу немає */
   @media (prefers-reduced-motion: reduce) {
+    .snowfall {
+      display: none;
+    }
     .promo-marquee {
       display: none;
     }

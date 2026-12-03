@@ -7,7 +7,7 @@ import { useCart } from "./Cart";
 import Icon from "./Icon";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
-import { CornerBaubles, useHolidaySeason } from "./HolidayDecor";
+import { CornerBaubles, Snowfall, useHolidaySeason } from "./HolidayDecor";
 import RecentlyViewed from "./RecentlyViewed";
 import { useCatalog } from "./Catalog";
 import { SHOWCASE_SIZE } from "../lib/catalog-seeds";
@@ -110,6 +110,8 @@ export default function Storefront({ heroImage = null }: { heroImage?: string | 
             className="absolute inset-0 -z-10"
             style={{ background: "radial-gradient(ellipse 46% 44% at 50% 44%, rgba(0,0,0,.34), rgba(0,0,0,.2) 55%, transparent 100%)" }}
           />
+          {/* Новорічний сніг — над фото, під написом */}
+          {holiday && <Snowfall />}
           <div className="mx-auto flex min-h-[680px] max-w-[1440px] items-center justify-center px-5 pb-36 pt-24 text-center lg:min-h-[720px] lg:px-8">
             <div>
               <h1 className="hero-family-title text-[clamp(4rem,10vw,9rem)] font-black leading-[0.82] tracking-[-0.075em] text-white">

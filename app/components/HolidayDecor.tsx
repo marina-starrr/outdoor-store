@@ -73,6 +73,43 @@ export function HangingDecor({ leftSide = true }: { leftSide?: boolean }) {
   );
 }
 
+/* Сніг на банері головної: положення й швидкість — з номера сніжинки (однакові на сервері й у браузері) */
+const FLAKES = Array.from({ length: 40 }, (_, i) => {
+  const r = (n: number) => (((i + 1) * 9301 + n * 49297) % 233280) / 233280;
+  return {
+    left: r(1) * 100,
+    size: 3 + r(2) * 5,
+    duration: 9 + r(3) * 10,
+    delay: -r(4) * 18,
+    drift: (r(5) - 0.5) * 70,
+    opacity: 0.6 + r(6) * 0.4,
+  };
+});
+
+export function Snowfall() {
+  return (
+    <div className="snowfall" aria-hidden="true" data-testid="snowfall">
+      {FLAKES.map((f, i) => (
+        <span
+          key={i}
+          className="snowflake"
+          style={
+            {
+              left: `${f.left}%`,
+              width: f.size,
+              height: f.size,
+              opacity: f.opacity,
+              animationDuration: `${f.duration}s`,
+              animationDelay: `${f.delay}s`,
+              "--drift": `${f.drift}px`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Три кульки зі сніжинками — у куток розділу на головній */
 export function CornerBaubles({ className = "" }: { className?: string }) {
   return <img src={src("baubles-trio")} alt="" width={120} height={120} className={`corner-baubles ${className}`} aria-hidden="true" data-testid="corner-baubles" />;
