@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "../../app/components/catalog-data";
-import { isNonReturnable, returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
+import { FREE_SHIPPING_FROM, freeShippingActive, isNonReturnable, returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
 
 /* Київ узимку — UTC+2: 14:00 за Києвом = 12:00 UTC */
 const kyiv = (iso: string) => new Date(`${iso}+02:00`);
+
+describe("акція «безкоштовна доставка»: 03.12.2026 – 03.01.2027 включно, за Києвом", () => {
+  it("поріг — 5000 ₴", () => expect(FREE_SHIPPING_FROM).toBe(5000));
+
+  it("діє з першої хвилини 3 грудня до кінця 3 січня", () => {
+    expect(freeShippingActive(kyiv("2026-12-02T23:59:59"))).toBe(false);
+    expect(freeShippingActive(kyiv("2026-12-03T00:00:00"))).toBe(true);
+    expect(freeShippingActive(kyiv("2026-12-31T23:00:00"))).toBe(true);
+    expect(freeShippingActive(kyiv("2027-01-03T23:59:59"))).toBe(true);
+    expect(freeShippingActive(kyiv("2027-01-04T00:00:00"))).toBe(false);
+  });
+});
 
 describe("коли відправимо: будні до 14:00 — сьогодні", () => {
   it("будній день до 14:00 — сьогодні", () => {

@@ -9,6 +9,7 @@ import { cartTotals } from "./cart-logic";
 import { CartItem, EmptyCart, ShippingNote } from "./cart-ui";
 import { formatPrice, productsWord } from "./catalog-data";
 import { useHydrated } from "./use-hydrated";
+import { useFreeShippingPromo } from "./free-shipping";
 
 /** Бокова панель кошика — відкривається з іконки в хедері */
 export default function CartDrawer() {
@@ -21,7 +22,7 @@ export default function CartDrawer() {
   const count = hydrated ? cart.count : 0;
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
-  const totals = cartTotals(lines);
+  const totals = cartTotals(lines, undefined, undefined, useFreeShippingPromo());
 
   // Закриваємо при переході на іншу сторінку
   useEffect(() => {
@@ -92,7 +93,7 @@ export default function CartDrawer() {
         ) : (
           <>
             <div className="px-5 pt-4">
-              <ShippingNote />
+              <ShippingNote totals={totals} />
             </div>
             <ul className="flex-1 divide-y divide-[#e3edf3] overflow-y-auto px-5">
               {lines.map((line) => (
@@ -113,7 +114,7 @@ export default function CartDrawer() {
                 </span>
               </p>
               <p className="mt-0.5 text-xs text-[#8aa5b5]">
-                Вартість доставки розрахуємо на наступному кроці
+                {totals.freeShipping ? "Доставка — безкоштовно" : "Вартість доставки розрахуємо на наступному кроці"}
               </p>
               <Link
                 href="/cart"

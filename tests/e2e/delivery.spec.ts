@@ -125,7 +125,8 @@ test("друге замовлення поспіль без перезавант
   await expect(page.getByText("Дякуємо, Олена!").filter({ visible: true })).toHaveCount(0);
 });
 
-test("доставка — за тарифами перевізника, без «безкоштовно»", async ({ page }) => {
+test("після акції (з 04.01.2027) доставка — за тарифами перевізника, без «безкоштовно»", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T10:00:00+02:00"));
   await startCheckout(page);
   await expect(page.locator("main").getByText("Доставка — за тарифами перевізника, оплачується при отриманні посилки")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/безкоштовн/i);

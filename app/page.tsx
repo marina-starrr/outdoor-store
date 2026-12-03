@@ -4,6 +4,7 @@ import Storefront from "./components/Storefront";
 import { CatalogSeed } from "./components/Catalog";
 import { homeSeed } from "./lib/catalog-seeds";
 import { getPublicCatalog } from "./lib/server/catalog";
+import { getHomeHeroImage } from "./lib/server/site-settings";
 import { contacts, socialLinks } from "./components/data";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "./lib/site";
 
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const seed = homeSeed(await getPublicCatalog());
+  const [catalog, heroImage] = await Promise.all([getPublicCatalog(), getHomeHeroImage()]);
+  const seed = homeSeed(catalog);
   return (
     <>
       <JsonLd
@@ -52,7 +54,7 @@ export default async function Home() {
         ]}
       />
       <CatalogSeed products={seed}>
-        <Storefront />
+        <Storefront heroImage={heroImage} />
       </CatalogSeed>
     </>
   );

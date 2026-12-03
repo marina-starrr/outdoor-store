@@ -10,6 +10,9 @@ import { useNotifications } from "./Notifications";
 import Icon, { type IconName } from "./Icon";
 import { navLinks } from "./data";
 import HeaderSearch from "./HeaderSearch";
+import { formatPrice } from "./catalog-data";
+import { FREE_SHIPPING_FROM, FREE_SHIPPING_UNTIL } from "./shop-config";
+import { useFreeShippingPromo } from "./free-shipping";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
   const box =
@@ -92,12 +95,24 @@ export default function SiteHeader({
   const { favorites, compare } = useLists();
   const { unread } = useNotifications();
   const pathname = usePathname();
+  const promo = useFreeShippingPromo();
 
   return (
     <>
-      <div className="bg-[#067eb7] px-5 py-2.5 text-center text-xs font-bold tracking-wide text-white sm:text-sm">
-        Доставка по всій Україні Новою поштою та Укрпоштою
-      </div>
+      {/* Під час акції — про безкоштовну доставку, після 03.01 — знову звичайний напис (само, без деплою) */}
+      {promo ? (
+        <Link
+          href="/delivery"
+          data-testid="promo-bar"
+          className="block bg-[#ffd51f] px-5 py-2.5 text-center text-xs font-extrabold tracking-wide text-[#082c45] transition hover:bg-[#ffe044] sm:text-sm"
+        >
+          🎁 Безкоштовна доставка при замовленні від {formatPrice(FREE_SHIPPING_FROM)} — до {FREE_SHIPPING_UNTIL}
+        </Link>
+      ) : (
+        <div className="bg-[#067eb7] px-5 py-2.5 text-center text-xs font-bold tracking-wide text-white sm:text-sm">
+          Доставка по всій Україні Новою поштою та Укрпоштою
+        </div>
+      )}
 
       <header className="sticky top-0 z-50 border-b border-white/10 bg-[#33383b] text-white">
         <div className="mx-auto flex max-w-[1440px] items-center gap-2 bg-[#33383b] px-4 py-4 min-[400px]:gap-2.5 min-[400px]:px-5 sm:gap-4 lg:px-8 xl:gap-5">

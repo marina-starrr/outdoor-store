@@ -26,6 +26,7 @@ import {
   sanitizeCart,
   sha256,
 } from "../../lib/server/auth";
+import { freeShippingActive } from "../../components/shop-config";
 import { invalidateCatalog, loadProducts } from "../../lib/server/catalog";
 import { tx, type StoredOrder } from "../../lib/server/db";
 import { setCart } from "../../lib/server/lists";
@@ -87,7 +88,8 @@ export async function POST(req: NextRequest) {
 
   const promo = cleanText(body.promo, 20).toUpperCase() || undefined;
   const validPromo = promo && promoCodes[promo] ? promo : undefined;
-  const totals = cartTotals(lines, method, validPromo);
+  // Акцію перевіряємо за часом сервера (а не браузера)
+  const totals = cartTotals(lines, method, validPromo, freeShippingActive());
   if (paymentOption.minTotal && totals.total < paymentOption.minTotal)
     return error(`«${paymentOption.title}» доступна від ${paymentOption.minTotal} ₴`);
 
@@ -206,7 +208,8 @@ export async function POST(req: NextRequest) {
           promoDiscount: t.promoDiscount,
           shipping: t.shipping,
           total: t.total,
-          delivery,
+          // Безкоштовна доставка — за сумою всього кошика, тож і для кожної його посилки
+          delivery: totals.freeShipping ? { ...delivery, freeShipping: true } : delivery,
           // Склад без накладеного платежу — оплата на рахунок, хоч покупець і обрав накладений для решти
           payment: shipmentPayment(part, payment),
           contact,

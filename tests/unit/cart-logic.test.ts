@@ -80,6 +80,27 @@ describe("доставка", () => {
     // Старі замовлення з фіксованою ціною показують її як була
     expect(shippingLabel(70, (n) => `${n} ₴`)).toBe("70 ₴");
   });
+
+  it("замовлення за акцією — «Безкоштовно (акція)»", () => {
+    expect(shippingLabel(0, String, true)).toBe("Безкоштовно (акція)");
+    expect(shippingLabel(0, String, false)).toBe("За тарифами перевізника");
+  });
+});
+
+describe("акція: безкоштовна доставка від 5000 ₴", () => {
+  const line = (price: number, qty = 1) => ({ id: cheap.id, qty, product: { ...cheap, price } });
+
+  it("поки акція діє: від 5000 ₴ — безкоштовно, менше — скільки лишилось", () => {
+    expect(cartTotals([line(5000)], "np-branch", undefined, true)).toMatchObject({ freeShipping: true, freeShippingLeft: 0, shipping: 0, total: 5000 });
+    expect(cartTotals([line(2500, 2)], "np-branch", undefined, true).freeShipping).toBe(true);
+    expect(cartTotals([line(4999.5)], "np-branch", undefined, true)).toMatchObject({ freeShipping: false, freeShippingLeft: 0.5 });
+    expect(cartTotals([], "np-branch", undefined, true)).toMatchObject({ freeShipping: false, freeShippingLeft: 5000 });
+  });
+
+  it("без акції — як раніше, навіть від 5000 ₴", () => {
+    expect(cartTotals([line(9000)])).toMatchObject({ freeShipping: false, freeShippingLeft: null });
+    expect(cartTotals([line(9000)], "ukrposhta", undefined, false).freeShipping).toBe(false);
+  });
 });
 
 describe("cartTotals", () => {

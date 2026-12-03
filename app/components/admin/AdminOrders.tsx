@@ -23,7 +23,7 @@ export type AdminOrder = {
   promoDiscount: number;
   shipping: number;
   total: number;
-  delivery: { method: string; city?: string; branch?: string; address?: string };
+  delivery: { method: string; city?: string; branch?: string; address?: string; freeShipping?: boolean };
   payment: string;
   contact: { firstName: string; lastName: string; phone: string; email?: string };
   comment?: string;
@@ -220,7 +220,7 @@ function Orders() {
                       )}
                       <dl className="mt-2 space-y-1 text-sm text-[#527083]">
                         {o.promoDiscount > 0 && <div className="flex justify-between"><dt>Промокод {o.promo}</dt><dd>−{formatPrice(o.promoDiscount)}</dd></div>}
-                        <div className="flex justify-between"><dt>Доставка</dt><dd>{shippingLabel(o.shipping, formatPrice)}</dd></div>
+                        <div className="flex justify-between"><dt>Доставка</dt><dd>{shippingLabel(o.shipping, formatPrice, o.delivery.freeShipping)}</dd></div>
                         <div className="flex justify-between font-extrabold text-[#082c45]"><dt>Разом</dt><dd>{formatPrice(o.total)}</dd></div>
                       </dl>
                     </div>
@@ -233,7 +233,12 @@ function Orders() {
                         <a href={`mailto:${o.contact.email || o.customer.email}`} className="text-[#098fd0] hover:underline">{o.contact.email || o.customer.email}</a>
                         {o.noCall && <span className="mt-1 block text-xs font-bold text-[#c27c00]">Просить не телефонувати</span>}
                       </Info>
-                      <Info label="Доставка">{delivery}{where && <><br />{where}</>}</Info>
+                      <Info label="Доставка">
+                        {delivery}{where && <><br />{where}</>}
+                        {o.delivery.freeShipping && (
+                          <span className="mt-1 block text-xs font-bold text-[#1f7a45]">Акція: безкоштовна доставка — відправка за рахунок магазину</span>
+                        )}
+                      </Info>
                       <Info label="Оплата">
                         {paymentTitle(o.payment)}
                         {o.status === "confirmed" && o.confirmedAt && o.payment === "invoice" && (

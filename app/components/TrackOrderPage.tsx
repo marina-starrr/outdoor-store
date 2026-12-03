@@ -24,7 +24,7 @@ type TrackedOrder = {
   shipping: number;
   promoDiscount: number;
   total: number;
-  delivery: { method: string; city?: string };
+  delivery: { method: string; city?: string; freeShipping?: boolean };
   payment: string;
 };
 
@@ -178,7 +178,7 @@ function OrderStatus({
         ))}
         <li className="flex justify-between gap-4 px-5 py-3 text-[#527083]">
           <span>{delivery}{order.delivery.city ? `, ${order.delivery.city}` : ""}</span>
-          <span className="shrink-0">{shippingLabel(order.shipping, formatPrice)}</span>
+          <span className="shrink-0">{shippingLabel(order.shipping, formatPrice, order.delivery.freeShipping)}</span>
         </li>
         {order.promoDiscount > 0 && (
           <li className="flex justify-between gap-4 px-5 py-3 text-[#527083]">

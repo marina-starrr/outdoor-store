@@ -18,6 +18,7 @@ import { SELLER } from "../lib/seller";
 import { PAYMENT_DAYS } from "../lib/order-status";
 import { CartItem, EmptyCart, ShippingNote, TrashIcon } from "./cart-ui";
 import { ORDER_CLAIMS_STORAGE_KEY, readIds, writeIds } from "./cart-storage";
+import { useFreeShippingPromo } from "./free-shipping";
 import CityInput from "./CityInput";
 import SuggestInput from "./SuggestInput";
 import {
@@ -25,6 +26,7 @@ import {
   cartTotals,
   dispatchText,
   SHIPPING_BY_CARRIER,
+  SHIPPING_FREE,
   deliveryOptions,
   isDeliveryId,
   paymentOptions,
@@ -197,7 +199,8 @@ export default function CartPage() {
     setSubmitError("");
   }
 
-  const totals = cartTotals(lines, delivery, promo);
+  const freeShippingOn = useFreeShippingPromo();
+  const totals = cartTotals(lines, delivery, promo, freeShippingOn);
   // Склади: на кожен — окреме замовлення; умови складу обмежують доставку й оплату
   const parts = shipments(lines);
   const split = parts.length > 1;
@@ -375,7 +378,7 @@ export default function CartPage() {
                       )}
                     </div>
                     <div className="mt-4">
-                      <ShippingNote />
+                      <ShippingNote totals={totals} />
                     </div>
                     {split ? (
                       <>
@@ -383,8 +386,10 @@ export default function CartPage() {
                           <b className="text-[#082c45]">
                             {parts.length} {plural(parts.length, ["посилка", "посилки", "посилок"])} з різних складів.
                           </b>{" "}
-                          Оформимо окреме замовлення на кожну — так кожна поїде одразу, як буде готова. Доставку кожної посилки
-                          сплачуєте перевізнику за його тарифами.
+                          Оформимо окреме замовлення на кожну — так кожна поїде одразу, як буде готова.{" "}
+                          {totals.freeShipping
+                            ? "Доставка кожної посилки — безкоштовна (акція)."
+                            : "Доставку кожної посилки сплачуєте перевізнику за його тарифами."}
                         </p>
                         {parts.map((part, i) => (
                           <div key={part.key} className="mt-5">
@@ -617,7 +622,7 @@ export default function CartPage() {
                       <Row label={`${count} ${productsWord(count)} на суму`} value={formatPrice(totals.subtotal + totals.savings)} />
                       {totals.savings > 0 && <Row label="Знижка за акціями" value={`−${formatPrice(totals.savings)}`} accent />}
                       {totals.promoDiscount > 0 && <Row label={`Промокод ${promo}`} value={`−${formatPrice(totals.promoDiscount)}`} accent />}
-                      <Row label="Доставка" value={SHIPPING_BY_CARRIER} />
+                      {totals.freeShipping ? <Row label="Доставка" value={SHIPPING_FREE} accent /> : <Row label="Доставка" value={SHIPPING_BY_CARRIER} />}
                       {split && <Row label="Окремих замовлень" value={`${parts.length}`} />}
                     </dl>
 

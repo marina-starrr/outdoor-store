@@ -16,9 +16,20 @@ import { categories as allCategories } from "./catalog-data";
 /** Скільки товарів у вітрині «Хіти продажу» на головній */
 import { productUrl } from "./product-details";
 import { CardActions } from "./catalog-ui";
-import { CARD_SIZES, responsiveImage } from "./photo";
+import { CARD_SIZES, UPLOAD_FULL, imageSrcSet, resizeImage, responsiveImage } from "./photo";
 
-export default function Storefront() {
+/** Стандартне фонове фото головної (поки в адмінці не завантажено своє) */
+const DEFAULT_HERO = {
+  src: "/family-camping-autumn.webp",
+  srcSet: "/family-camping-autumn-640.webp 640w, /family-camping-autumn.webp 1280w",
+  alt: "Родина з собакою біля вогнища й намету в осінньому лісі",
+};
+
+/** heroImage — фонове фото з адмінки («Головна сторінка»); null — стандартне */
+export default function Storefront({ heroImage = null }: { heroImage?: string | null }) {
+  const hero = heroImage
+    ? { src: resizeImage(heroImage, UPLOAD_FULL), srcSet: imageSrcSet(heroImage, [640, 1280, 1920]), alt: "Відпочинок на природі з Family Camping" }
+    : DEFAULT_HERO;
   const [query, setQuery] = useState("");
   const { add: addToCart } = useCart();
   const { byId, products: catalog } = useCatalog();
@@ -83,10 +94,11 @@ export default function Storefront() {
         {/* Hero */}
         <section className="relative isolate min-h-[680px] overflow-hidden bg-[#063e62] lg:min-h-[720px]">
           <img
-            src="/family-camping-autumn.webp"
-            srcSet="/family-camping-autumn-640.webp 640w, /family-camping-autumn.webp 1280w"
+            src={hero.src}
+            srcSet={hero.srcSet}
             sizes="100vw"
-            alt="Родина з собакою біля вогнища й намету в осінньому лісі"
+            alt={hero.alt}
+            data-testid="home-hero-image"
             className="absolute inset-0 -z-20 h-full w-full object-cover object-center brightness-[1.04] saturate-[1.08]"
             fetchPriority="high"
           />

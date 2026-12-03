@@ -3,6 +3,7 @@ import Link from "next/link";
 import Icon, { type IconName } from "../components/Icon";
 import { formatPrice } from "../components/catalog-data";
 import InfoLayout from "../components/InfoLayout";
+import { FreeShippingCallout } from "../components/cart-ui";
 import { BannerStats, Callout, Faq, InfoCard, InfoTitle, Steps } from "../components/info-ui";
 import {
   PARCEL_STORAGE_DAYS,
@@ -42,6 +43,9 @@ export default function DeliveryPage() {
         />
       }
     >
+      {/* Акція «безкоштовна доставка» (зникає сама після 03.01.2027) */}
+      <FreeShippingCallout />
+
       {/* Вартість доставки */}
       <section className="flex flex-col gap-5 rounded-[24px] bg-[#ffd51f] p-6 sm:flex-row sm:items-center sm:p-8">
         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white text-[#082c45]">

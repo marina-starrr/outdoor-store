@@ -86,7 +86,9 @@ export function newOrderText(
     ]),
     order.lines.some((l) => l.onRequest) ? "⚠️ Уточніть кількість у постачальника, перш ніж підтвердити" : null,
     order.promoDiscount ? `Промокод ${order.promo}: −${formatPrice(order.promoDiscount)}` : null,
-    `Доставка: ${shippingLabel(order.shipping, formatPrice).toLowerCase()}`,
+    order.delivery.freeShipping
+      ? "🎁 Доставка: безкоштовно (акція) — відправка за рахунок магазину"
+      : `Доставка: ${shippingLabel(order.shipping, formatPrice).toLowerCase()}`,
     "",
     `👤 ${c.firstName} ${c.lastName}${guest ? " (без акаунта)" : ""}`,
     `📞 ${c.phone}${order.noCall ? " — просить не телефонувати" : ""}`,

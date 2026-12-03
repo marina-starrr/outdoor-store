@@ -33,6 +33,8 @@ export type OrderDelivery = {
   streetRef?: string;
   house?: string;
   flat?: string;
+  /** Акція: доставку сплачує магазин (відправка за рахунок відправника) */
+  freeShipping?: boolean;
 };
 
 export type StoredOrder = {

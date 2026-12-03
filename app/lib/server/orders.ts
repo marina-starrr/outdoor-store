@@ -33,6 +33,8 @@ const orderFromRow = (r: Row, lines: StoredOrder["lines"]): StoredOrder => ({
       cityRef: r.delivery_city_ref,
       branch: r.delivery_branch,
       address: r.delivery_address,
+      // Колонка з міграції 20261203000000 — до неї її просто немає
+      freeShipping: r.free_shipping === true ? true : null,
     }).filter(([, v]) => v != null),
   ) as StoredOrder["delivery"],
   payment: r.payment,
@@ -90,6 +92,16 @@ export const userOrders = async (userId: string, q: Queryable = db) =>
 /** Номер «FC-» + 7 цифр (унікальність гарантує первинний ключ — див. insertOrder) */
 const newOrderNumber = () => `FC-${String(Date.now()).slice(-5)}${randomInt(10, 100)}`;
 
+/** Колонка orders.free_shipping уже є (запам'ятовуємо лише «так» — міграцію можуть запустити будь-коли) */
+let freeShippingColumn = false;
+async function hasFreeShippingColumn(q: Queryable) {
+  if (freeShippingColumn) return true;
+  const rows = await q.query(
+    "select 1 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'free_shipping'",
+  );
+  return (freeShippingColumn = rows.length > 0);
+}
+
 /** Зберігає нове замовлення; номер підбирається вільний */
 export async function insertOrder(
   q: Queryable,
@@ -130,6 +142,11 @@ export async function insertOrder(
       ],
     );
     if (!row) continue;
+    if (order.delivery.freeShipping) {
+      // Окремим запитом і лише якщо колонка вже є: без міграції замовлення все одно оформлюється
+      if (await hasFreeShippingColumn(q)) await q.query("update orders set free_shipping = true where number = $1", [number]);
+      else console.warn(`[orders] ${number}: безкоштовна доставка не позначена — запустіть міграцію 20261203000000_free_shipping_site_settings.sql`);
+    }
     await q.query(
       `insert into order_items (order_number, product_id, name, price, qty, position, on_request)
        select $1, x.id, x.name, x.price, x.qty, x.pos - 1, x.on_request
@@ -188,7 +205,7 @@ export function trackingView(order: StoredOrder) {
     shipping: order.shipping,
     promoDiscount: order.promoDiscount,
     total: order.total,
-    delivery: { method: order.delivery.method, city: order.delivery.city },
+    delivery: { method: order.delivery.method, city: order.delivery.city, ...(order.delivery.freeShipping ? { freeShipping: true } : {}) },
     payment: order.payment,
   };
 }
@@ -217,7 +234,7 @@ export function orderPlacedMail(
           (related.length > 1 ? `інші — ${related.join(", ")} (про них — окремі листи).\n\n` : `інше — ${related[0]} (про нього — окремий лист).\n\n`)
         : "") +
       `${items}\n\n` +
-      `Доставка: ${delivery}${where ? `, ${where}` : ""} — ${shippingLabel(order.shipping, formatPrice).toLowerCase()}\n` +
+      `Доставка: ${delivery}${where ? `, ${where}` : ""} — ${shippingLabel(order.shipping, formatPrice, order.delivery.freeShipping).toLowerCase()}\n` +
       (order.promoDiscount ? `Знижка за промокодом: −${formatPrice(order.promoDiscount)}\n` : "") +
       `Разом: ${formatPrice(order.total)}\n` +
       `Оплата: ${paymentTitle(order.payment)}` +

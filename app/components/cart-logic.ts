@@ -1,5 +1,5 @@
 import type { Product } from "./catalog-data";
-import { discountsEnabled } from "./shop-config";
+import { FREE_SHIPPING_FROM, discountsEnabled } from "./shop-config";
 
 export const MAX_QTY = 20;
 
@@ -45,6 +45,8 @@ export const deliveryOptions: {
 ];
 
 export const SHIPPING_BY_CARRIER = "За тарифами перевізника";
+/** Доставка за рахунок магазину (акція, див. shop-config) */
+export const SHIPPING_FREE = "Безкоштовно";
 
 /**
  * Куди доставити — одним рядком: «м. Полтава, Відділення №3: вул. Просвіти, 13».
@@ -55,9 +57,12 @@ export function deliveryWhere(d: { method?: string; city?: string; branch?: stri
   return [d.city, branch, d.address].filter(Boolean).join(", ");
 }
 
-/** Підпис вартості доставки в замовленні (старі замовлення могли мати фіксовану ціну) */
-export const shippingLabel = (shipping: number, format: (n: number) => string) =>
-  shipping > 0 ? format(shipping) : SHIPPING_BY_CARRIER;
+/**
+ * Підпис вартості доставки в замовленні (старі замовлення могли мати фіксовану ціну).
+ * free — замовлення за акцією «безкоштовна доставка» (delivery.freeShipping)
+ */
+export const shippingLabel = (shipping: number, format: (n: number) => string, free?: boolean) =>
+  free ? `${SHIPPING_FREE} (акція)` : shipping > 0 ? format(shipping) : SHIPPING_BY_CARRIER;
 
 /** Скільки днів перевізник зберігає посилку у відділенні */
 export const PARCEL_STORAGE_DAYS = 5;
@@ -149,6 +154,8 @@ export function cartTotals(
   lines: ResolvedLine[],
   delivery: DeliveryId = "np-branch",
   promo?: string,
+  /** Акція «безкоштовна доставка» діє (сервер — freeShippingActive(), компоненти — useFreeShippingPromo()) */
+  freeShippingOn = false,
 ) {
   // До копійки: ціни постачальників бувають з копійками, а 0.1 + 0.2 у JS — не 0.3
   const subtotal = toCents(lines.reduce((s, l) => s + l.product.price * l.qty, 0));
@@ -164,6 +171,9 @@ export function cartTotals(
   // Доставку покупець оплачує перевізнику при отриманні — у суму не входить
   void delivery;
   const shipping = 0;
+  const total = toCents(subtotal - promoDiscount + shipping);
+  // Акція: від FREE_SHIPPING_FROM доставку сплачує магазин
+  const promoActive = freeShippingOn;
   return {
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal,
@@ -172,7 +182,11 @@ export function cartTotals(
     /** Є товари, на які промокод не діє (ціна постачальника) */
     promoExcluded: lines.some((l) => l.product.fixedPrice),
     shipping,
-    total: toCents(subtotal - promoDiscount + shipping),
+    total,
+    /** Доставка безкоштовна (акція діє і сума від порогу) */
+    freeShipping: promoActive && total >= FREE_SHIPPING_FROM,
+    /** Скільки додати до безкоштовної доставки; null — акція не діє */
+    freeShippingLeft: promoActive ? toCents(Math.max(0, FREE_SHIPPING_FROM - total)) : null,
   };
 }
 
