@@ -21,9 +21,9 @@ import { CARD_SIZES, UPLOAD_FULL, imageSrcSet, resizeImage, responsiveImage } fr
 
 /** Стандартне фонове фото головної (поки в адмінці не завантажено своє) */
 const DEFAULT_HERO = {
-  src: "/family-camping-autumn.webp",
-  srcSet: "/family-camping-autumn-640.webp 640w, /family-camping-autumn.webp 1280w",
-  alt: "Родина з собакою біля вогнища й намету в осінньому лісі",
+  src: "/family-camping-winter.webp",
+  srcSet: "/family-camping-winter-640.webp 640w, /family-camping-winter.webp 1280w, /family-camping-winter-1920.webp 1920w",
+  alt: "Родина взимку біля святкового будиночка в засніженому лісі: діти граються в сніжки, тато готує на мангалі",
 };
 
 /** heroImage — фонове фото з адмінки («Головна сторінка»); null — стандартне */

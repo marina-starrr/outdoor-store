@@ -55,7 +55,7 @@ test("власник змінює фонове фото головної й по
   await admin.getByRole("button", { name: "Повернути стандартне фото" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "Повернули стандартне фото" })).toBeVisible();
   await site.goto(`${baseURL}/`);
-  await expect(site.getByTestId("home-hero-image")).toHaveAttribute("src", "/family-camping-autumn.webp");
+  await expect(site.getByTestId("home-hero-image")).toHaveAttribute("src", "/family-camping-winter.webp");
 
   await site.close();
   await ctx.close();

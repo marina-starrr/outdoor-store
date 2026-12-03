@@ -27,7 +27,7 @@ test("у новорічний період — прикраси на всіх е
     await expect(baubles).toHaveCount(viewport.width < 768 ? 2 : 8);
     expect(await page.getByTestId("hanging-baubles").evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
     await expectNoHorizontalScroll(page);
-    await page.screenshot({ path: `test-results/holiday-${viewport.width}.png`, clip: { x: 0, y: 0, width: viewport.width, height: 260 } });
+    await page.screenshot({ path: `test-results/holiday-${viewport.width}.png` });
   }
   // Логотип під шапкою Діда Мороза так само веде на головну
   await page.goto("/catalog");

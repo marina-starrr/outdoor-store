@@ -16,7 +16,7 @@ import { uploadProductPhoto } from "./photo-upload";
 
 type Data = { heroImage: string | null; migrated: boolean };
 
-const DEFAULT_PREVIEW = "/family-camping-autumn-640.webp";
+const DEFAULT_PREVIEW = "/family-camping-winter-640.webp";
 
 export default function AdminHome() {
   return (
@@ -110,7 +110,7 @@ function HomeView() {
           </p>
         </div>
         <p className="mt-2 text-xs text-[#8aa5b5]">
-          {data.heroImage ? "Зараз — ваше фото." : "Зараз — стандартне фото (родина біля намету)."} Найкраще — горизонтальне фото, де
+          {data.heroImage ? "Зараз — ваше фото." : "Зараз — стандартне фото (зимовий будиночок у лісі)."} Найкраще — горизонтальне фото, де
           головне в центрі: на телефоні краї обрізаються. Фото з телефона зменшується автоматично.
         </p>
 
