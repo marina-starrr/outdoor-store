@@ -14,7 +14,7 @@ import { FREE_SHIPPING_DATES, FREE_SHIPPING_FROM } from "./shop-config";
 
 const PROMO_TEXT = `БЕЗКОШТОВНА ДОСТАВКА! З ${FREE_SHIPPING_DATES} на суму від ${FREE_SHIPPING_FROM} грн`;
 import { useFreeShippingPromo } from "./free-shipping";
-import { FirSprig, HangingBaubles, MiniSprig, SantaHat, useHolidaySeason } from "./HolidayDecor";
+import { BarHolly, HangingDecor, MarqueeBranch, useHolidaySeason } from "./HolidayDecor";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
   const box =
@@ -111,8 +111,8 @@ export default function SiteHeader({
         // Червона смуга з «в'язаним» новорічним візерунком і бігучим рядком (globals.css → .promo-bar)
         <Link href="/delivery" data-testid="promo-bar" className="promo-bar">
           <span className="sr-only">{PROMO_TEXT}</span>
-          {holiday && <FirSprig />}
-          {holiday && <FirSprig flip />}
+          {holiday && <BarHolly />}
+          {holiday && <BarHolly flip />}
           {/* Дві однакові половини: стрічка зсувається на половину — і рух безшовний */}
           <span className="promo-marquee" aria-hidden="true">
             <span className="promo-marquee-track">
@@ -120,11 +120,7 @@ export default function SiteHeader({
                 <span key={half} className="promo-marquee-half">
                   {Array.from({ length: 6 }, (_, i) => (
                     <span key={i} className="promo-marquee-item">
-                      <span className="promo-sep" data-testid="promo-sep">
-                        <MiniSprig />
-                        <span className="promo-flake">❄</span>
-                        <MiniSprig flip />
-                      </span>
+                      {holiday ? <MarqueeBranch /> : <span className="promo-dot">•</span>}
                       <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
                     </span>
                   ))}
@@ -150,10 +146,7 @@ export default function SiteHeader({
             className="group flex shrink-0 items-center gap-2 min-[400px]:gap-2.5"
             aria-label="На головну"
           >
-            <span className="relative">
-              <BrandLogo />
-              {holiday && <SantaHat className="absolute -left-2.5 -top-3.5 h-6 w-[30px] -rotate-[20deg]" />}
-            </span>
+            <BrandLogo />
             <span className="text-[13px] font-extrabold leading-[1.05] text-white min-[400px]:text-[15px]">
               family
               <span className="block text-[#33b8ff]">camping</span>
@@ -275,7 +268,7 @@ export default function SiteHeader({
         </div>
 
         {/* Кульки звисають із нижнього краю шапки (над відкритим меню — ні) */}
-        {holiday && !menuOpen && <HangingBaubles />}
+        {holiday && !menuOpen && <HangingDecor />}
 
         {menuOpen && (
           <div className="border-t border-white/10 bg-white px-5 py-5 text-[#082c45] xl:hidden">

@@ -104,7 +104,8 @@
   }
 
   .promo-marquee {
-    display: block;
+    /* flex, а не block: картинка-гілка першою в рядку інакше зсуває базову лінію й робить смугу вищою */
+    display: flex;
     overflow: hidden;
     white-space: nowrap;
   }
@@ -138,20 +139,17 @@
     letter-spacing: 0.06em;
   }
 
-  .promo-flake {
-    color: #ffd51f;
-  }
-
-  /* Розділювач у бігучому рядку: гілочка — сніжинка — гілочка */
-  .promo-sep {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15em;
-    margin-right: 0.35em;
-  }
-
-  .promo-mini-sprig {
+  /* Розділювач у бігучому рядку: ялинкова гілка з кулькою (поза святами — крапка) */
+  .promo-branch {
     flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    /* Від'ємні відступи: гілка вища за рядок, але смугу не розтягує */
+    margin: -4px 0.25em -4px 0;
+  }
+
+  .promo-dot {
+    color: #ffd51f;
   }
 
   .promo-static {
@@ -173,22 +171,22 @@
 
   /* ---------- Новорічні прикраси (components/HolidayDecor.tsx) ---------- */
 
-  /* Ялинкові гілочки на краях смуги: бігучий текст плавно виходить з-під них */
+  /* Гілочки падуба на краях смуги: бігучий текст плавно виходить з-під них */
   .promo-sprig {
     position: absolute;
     top: 50%;
     z-index: 1;
     display: flex;
     align-items: center;
-    height: 30px;
-    padding-inline: 4px;
+    height: 34px;
+    padding-inline: 6px;
     transform: translateY(-50%);
     pointer-events: none;
   }
 
-  .promo-sprig svg {
-    width: 46px;
-    height: auto;
+  .promo-sprig img {
+    width: 32px;
+    height: 32px;
   }
 
   .promo-sprig-left {
@@ -204,8 +202,9 @@
   }
 
   @media (min-width: 640px) {
-    .promo-sprig svg {
-      width: 64px;
+    .promo-sprig img {
+      width: 40px;
+      height: 40px;
     }
     .promo-sprig-left {
       padding-right: 40px;
@@ -215,30 +214,40 @@
     }
   }
 
-  .santa-hat {
-    pointer-events: none;
-    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
-  }
-
-  /* Кульки звисають із нижнього краю шапки сайту й легенько гойдаються */
-  .hanging-baubles {
+  /* Кульки на ниточках звисають із нижнього краю шапки сайту й легенько гойдаються */
+  .hanging-decor {
     position: absolute;
     top: 100%;
     left: 0;
     right: 0;
     /* Обрізаємо краї: крайня кулька, гойдаючись, не розширює сторінку */
-    height: 80px;
+    height: 90px;
     overflow: hidden;
     pointer-events: none;
   }
 
-  .hanging-bauble {
+  .hanging-item {
     position: absolute;
-    top: 0;
+    /* Ниточка на малюнку — від самого верху: кулька «висить» на шапці */
+    top: -2px;
+    width: 46px;
+    height: 46px;
     transform: translateX(-50%);
     transform-origin: 50% 0;
     animation: bauble-swing 3.6s ease-in-out infinite alternate;
-    filter: drop-shadow(0 3px 3px rgba(8, 44, 69, 0.25));
+    filter: drop-shadow(0 3px 4px rgba(8, 44, 69, 0.3));
+  }
+
+  @media (min-width: 768px) {
+    .hanging-item {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  .corner-baubles {
+    pointer-events: none;
+    height: auto;
   }
 
   @keyframes bauble-swing {
@@ -250,34 +259,7 @@
     }
   }
 
-  /* Сніг на банері головної: над фото, під написом */
-  .snowfall {
-    position: absolute;
-    inset: 0;
-    z-index: -5;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .snowflake {
-    position: absolute;
-    top: -12px;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
-    animation: snow-fall linear infinite;
-  }
-
-  @keyframes snow-fall {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(var(--drift, 0px), 760px, 0);
-    }
-  }
-
-  /* Анімації вимкнено в системі — нерухомий напис, без снігу й гойдання */
+  /* Анімації вимкнено в системі — нерухомий напис, кульки не гойдаються */
   @media (prefers-reduced-motion: reduce) {
     .promo-marquee {
       display: none;
@@ -285,10 +267,7 @@
     .promo-static {
       display: block;
     }
-    .snowfall {
-      display: none;
-    }
-    .hanging-bauble {
+    .hanging-item {
       animation: none;
     }
   }

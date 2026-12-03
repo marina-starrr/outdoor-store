@@ -7,7 +7,7 @@ import { useCart } from "./Cart";
 import Icon from "./Icon";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
-import { Snowfall, useHolidaySeason } from "./HolidayDecor";
+import { CornerBaubles, useHolidaySeason } from "./HolidayDecor";
 import RecentlyViewed from "./RecentlyViewed";
 import { useCatalog } from "./Catalog";
 import { SHOWCASE_SIZE } from "../lib/catalog-seeds";
@@ -110,9 +110,6 @@ export default function Storefront({ heroImage = null }: { heroImage?: string | 
             className="absolute inset-0 -z-10"
             style={{ background: "radial-gradient(ellipse 46% 44% at 50% 44%, rgba(0,0,0,.34), rgba(0,0,0,.2) 55%, transparent 100%)" }}
           />
-          {/* Новорічний сніг — над фото, під написом */}
-          {holiday && <Snowfall />}
-
           <div className="mx-auto flex min-h-[680px] max-w-[1440px] items-center justify-center px-5 pb-36 pt-24 text-center lg:min-h-[720px] lg:px-8">
             <div>
               <h1 className="hero-family-title text-[clamp(4rem,10vw,9rem)] font-black leading-[0.82] tracking-[-0.075em] text-white">
@@ -163,6 +160,8 @@ export default function Storefront({ heroImage = null }: { heroImage?: string | 
           />
 
           <div className="relative mx-auto max-w-[1440px] px-5 lg:px-8">
+            {/* Новорічні кульки в куті розділу (на телефоні менші) */}
+            {holiday && <CornerBaubles className="absolute -top-14 right-3 w-20 sm:w-24 lg:-top-20 lg:right-8 lg:w-[120px]" />}
             <div className="category-heading">
               <div>
                 <p>З чого почати</p>
