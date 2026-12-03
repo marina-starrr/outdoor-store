@@ -20,9 +20,17 @@ test("під час акції: смуга про безкоштовну дос�
     await page.setViewportSize(viewport);
     await page.goto("/");
     const bar = page.getByTestId("promo-bar");
-    await expect(bar).toContainText("Безкоштовна доставка при замовленні від 5 000");
-    await expect(bar).toContainText("до 3 січня");
+    await expect(bar).toContainText("БЕЗКОШТОВНА ДОСТАВКА! З 03.12 до 03.01 на суму від 5000 грн");
+    // Червоний фон, білий текст, гірлянда зверху й знизу
+    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(200, 16, 46)");
+    expect(await bar.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await bar.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("svg");
+    const box = (await bar.boundingBox())!;
+    expect(box.height, "текст смуги вміщається у 2 рядки").toBeLessThan(80);
     await expect(page.getByText("Доставка по всій Україні Новою поштою та Укрпоштою")).toHaveCount(0);
+    // Шапка — фірмова синя (не графітова)
+    expect(await page.locator("header").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 126, 183)");
+    await page.screenshot({ path: `test-results/promo-bar-${viewport.width}.png`, clip: { x: 0, y: 0, width: viewport.width, height: 160 } });
     await expectNoHorizontalScroll(page);
   }
   await page.getByTestId("promo-bar").click();

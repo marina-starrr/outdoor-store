@@ -48,6 +48,8 @@ const FREE_SHIPPING_START = Date.parse("2026-12-03T00:00:00+02:00");
 /** Перша мить ПІСЛЯ акції — 04.01.2027 00:00 за Києвом */
 const FREE_SHIPPING_END = Date.parse("2027-01-04T00:00:00+02:00");
 export const FREE_SHIPPING_UNTIL = "3 січня";
+/** Для смуги вгорі сайту: «З 03.12 до 03.01» */
+export const FREE_SHIPPING_DATES = "03.12 до 03.01";
 
 /**
  * Чи діє зараз акція (сама умова суми — у cartTotals). На сервері — для

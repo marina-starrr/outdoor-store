@@ -10,8 +10,7 @@ import { useNotifications } from "./Notifications";
 import Icon, { type IconName } from "./Icon";
 import { navLinks } from "./data";
 import HeaderSearch from "./HeaderSearch";
-import { formatPrice } from "./catalog-data";
-import { FREE_SHIPPING_FROM, FREE_SHIPPING_UNTIL } from "./shop-config";
+import { FREE_SHIPPING_DATES, FREE_SHIPPING_FROM } from "./shop-config";
 import { useFreeShippingPromo } from "./free-shipping";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
@@ -26,9 +25,13 @@ export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
   );
 }
 
-/* Шапка й футер — графітові (рішення власниці 22.11); кнопки-іконки — білі контурні кола */
+/*
+ * Шапка — фірмова синя #067eb7, як смуга під банером головної (рішення власниці 03.12;
+ * до того — графітова). Футер лишається графітовим. Кнопки-іконки — білі контурні кола
+ */
+const HEADER_BG = "bg-[#067eb7]";
 const HEADER_BUTTON = "border-2 border-white/85 text-white transition hover:border-[#ffd51f] hover:text-[#ffd51f]";
-const HEADER_ACTIVE = "ring-2 ring-[#ffd51f] ring-offset-2 ring-offset-[#33383b]";
+const HEADER_ACTIVE = "ring-2 ring-[#ffd51f] ring-offset-2 ring-offset-[#067eb7]";
 
 function HeaderIconLink({
   href,
@@ -101,12 +104,15 @@ export default function SiteHeader({
     <>
       {/* Під час акції — про безкоштовну доставку, після 03.01 — знову звичайний напис (само, без деплою) */}
       {promo ? (
-        <Link
-          href="/delivery"
-          data-testid="promo-bar"
-          className="block bg-[#ffd51f] px-5 py-2.5 text-center text-xs font-extrabold tracking-wide text-[#082c45] transition hover:bg-[#ffe044] sm:text-sm"
-        >
-          🎁 Безкоштовна доставка при замовленні від {formatPrice(FREE_SHIPPING_FROM)} — до {FREE_SHIPPING_UNTIL}
+        // Червона смуга з новорічною гірляндою зверху й знизу (globals.css → .promo-bar)
+        <Link href="/delivery" data-testid="promo-bar" className="promo-bar">
+          <span className="promo-bar-text">
+            <span aria-hidden="true">❄</span>
+            <span>
+              <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
+            </span>
+            <span aria-hidden="true">❄</span>
+          </span>
         </Link>
       ) : (
         <div className="bg-[#067eb7] px-5 py-2.5 text-center text-xs font-bold tracking-wide text-white sm:text-sm">
@@ -114,8 +120,8 @@ export default function SiteHeader({
         </div>
       )}
 
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#33383b] text-white">
-        <div className="mx-auto flex max-w-[1440px] items-center gap-2 bg-[#33383b] px-4 py-4 min-[400px]:gap-2.5 min-[400px]:px-5 sm:gap-4 lg:px-8 xl:gap-5">
+      <header className={`sticky top-0 z-50 border-b border-white/15 ${HEADER_BG} text-white`}>
+        <div className={`mx-auto flex max-w-[1440px] items-center gap-2 ${HEADER_BG} px-4 py-4 min-[400px]:gap-2.5 min-[400px]:px-5 sm:gap-4 lg:px-8 xl:gap-5`}>
           <Link
             href="/"
             className="group flex shrink-0 items-center gap-2 min-[400px]:gap-2.5"
@@ -124,7 +130,8 @@ export default function SiteHeader({
             <BrandLogo />
             <span className="text-[13px] font-extrabold leading-[1.05] text-white min-[400px]:text-[15px]">
               family
-              <span className="block text-[#33b8ff]">camping</span>
+              {/* Блакитне «camping» на синій шапці не читається — жовте, як «Camping» на банері головної */}
+              <span className="block text-[#ffff00]">camping</span>
             </span>
           </Link>
 
@@ -172,7 +179,7 @@ export default function SiteHeader({
             )}
             {/* На телефоні дзвіночка немає (не вміщується) — нові сповіщення позначаємо крапкою на профілі */}
             {unread > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#33383b] bg-[#e5484d] sm:hidden" aria-hidden="true" />
+              <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#067eb7] bg-[#e5484d] sm:hidden" aria-hidden="true" />
             )}
           </Link>
 
