@@ -12,7 +12,7 @@ import { loadCatalog } from "../../app/lib/server/catalog";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { brandFromName, categoryFromName, cleanDescription, parseFeed, suggestCategory } from "../../app/lib/server/suppliers";
+import { brandFromName, categoryFromName, cleanDescription, parseFeed, suggestCategory, visibleChange } from "../../app/lib/server/suppliers";
 import { copySupplierPhotos } from "../../app/lib/server/supplier-photos";
 import { call, dbQuery, markEmailVerified, sessionCookie, uniqueEmail } from "./helpers";
 
@@ -207,6 +207,21 @@ describe("читання файлу постачальника", () => {
   });
 });
 
+describe("які зміни постачальника видно покупцям", () => {
+  const p = { price: 500, stock: 100, onRequest: undefined };
+  it("ціна, «під замовлення», наявність і малий залишок — видно; великий залишок — ні", () => {
+    expect(visibleChange(p, 520, 100, false)).toBe(true);
+    expect(visibleChange(p, 500, 100, true)).toBe(true);
+    expect(visibleChange(p, 500, 0, false)).toBe(true);
+    expect(visibleChange({ ...p, stock: 0 }, 500, 40, false)).toBe(true);
+    expect(visibleChange(p, 500, 20, false)).toBe(true);
+    expect(visibleChange({ ...p, stock: 7 }, 500, 6, false)).toBe(true);
+    expect(visibleChange(p, 500, 99, false)).toBe(false);
+    expect(visibleChange(p, 500, 21, false)).toBe(false);
+    expect(visibleChange(p, 500, 100, false)).toBe(false);
+  });
+});
+
 describe("постачальники в адмін-панелі", () => {
   it("лише адміністратор; невірне посилання чи недоступний файл — помилка без запису", async () => {
     const customer = sessionCookie((await call(register.POST, { body: { firstName: "Покупець", email: uniqueEmail(), phone: "", password: "camping2026" } })).res);
@@ -291,6 +306,22 @@ describe("постачальники в адмін-панелі", () => {
       { id: "UP2", price: 800, stock: 0, cat: "7" },
       { id: "UP4", price: 300, stock: 1, cat: "7" },
     ]));
+    await sync(s.id);
+    expect(await catalogVersion()).toBe(before + 1);
+  });
+
+  it("великий залишок «дрижить» (150 → 149): у базі оновлюється, але каталог не перебудовується", async () => {
+    const s = await create([{ id: "BIG1", price: 700, stock: 150, cat: "7" }, { id: "BIG2", price: 900, stock: 25, cat: "7" }]);
+    await sync(s.id);
+    const before = await catalogVersion();
+
+    serveFeed(yml([{ id: "BIG1", price: 700, stock: 149, cat: "7" }, { id: "BIG2", price: 900, stock: 24, cat: "7" }]));
+    expect((await sync(s.id)).data.result).toMatchObject({ updated: 2 });
+    expect((await bySku("BIG1")).stock).toBe(149);
+    expect(await catalogVersion()).toBe(before);
+
+    // Залишок став малим (≤ 20: «Залишилось N шт.», ліміт у кошику) — перебудова
+    serveFeed(yml([{ id: "BIG1", price: 700, stock: 149, cat: "7" }, { id: "BIG2", price: 900, stock: 18, cat: "7" }]));
     await sync(s.id);
     expect(await catalogVersion()).toBe(before + 1);
   });

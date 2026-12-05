@@ -3,6 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import { categoryPhotoKeys, isCategorySlug, withDerived, type Product } from "../../components/catalog-data";
 import { categoriesReady } from "./categories";
 import { PLACEHOLDER_PHOTO } from "../../components/photo";
+import { MAX_QTY } from "../../components/cart-logic";
 import { MAX_IMAGES, slugify } from "../admin-product";
 import { AUTO_CATEGORY, PATH_SEPARATOR, categoryFromName, suggestCategory, type MappedCategory } from "../supplier-categories";
 import { LIST_COLUMNS, invalidateCatalog, productFromRow } from "./catalog";
@@ -74,6 +75,17 @@ export type SyncResult = {
 
 const MAX_FEED_BYTES = 40_000_000;
 const MISSING_NAME = /не знайдено|not found/i;
+
+/**
+ * Чи видно зміну товару покупцям: ціна, «під замовлення», наявність або залишок,
+ * коли товару небагато (≤ MAX_QTY: «Залишилось N шт.», скільки можна покласти в кошик).
+ * 150 → 149 шт. покупець не бачить — через таку зміну каталог не перебудовуємо
+ */
+export function visibleChange(before: Pick<Product, "price" | "stock" | "onRequest">, price: number, stock: number, onRequest: boolean) {
+  if (before.price !== price || !!before.onRequest !== onRequest) return true;
+  if (before.stock === stock) return false;
+  return Math.min(before.stock, stock) <= MAX_QTY;
+}
 
 /* ---------- Читання файлу ---------- */
 
@@ -339,7 +351,12 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
 
   const result: SyncResult = { created: 0, updated: 0, outOfStock: 0, noPhoto: 0, skippedUnmapped: 0, skippedNotInStock: 0 };
   const mails: Mail[] = [];
-  /** Чи змінились товари: без змін каталог не скидається (кожне скидання — новий знімок і ~2 МБ трафіку бази) */
+  /**
+   * Чи змінилось те, що бачать покупці: без цього каталог не скидається. Кожне скидання —
+   * новий знімок (~2 МБ трафіку Supabase) і перебудова сторінок (кредити Netlify), а
+   * залишки постачальника «дрижать» щогодини (150 → 149). Самі залишки в базі оновлюються
+   * завжди — оформлення замовлення перевіряє їх там
+   */
   let changed = false;
 
   /*
@@ -359,6 +376,8 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
     let popularity = Number(max);
     const seen = new Set<string>();
     const changes: { id: string; price: number; stock: number; on_request: boolean }[] = [];
+    /** Скільки змін видно покупцям (лише від них залежить, чи перебудовувати каталог) */
+    let visible = 0;
     /** Бренд з назви для вже доданих товарів, у яких досі бренд за замовчуванням */
     const brandFixes: { id: string; brand: string; attrs: [string, string][]; specs: string }[] = [];
     const photoUpdates: { id: string; images: string[]; image: string }[] = [];
@@ -392,6 +411,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
         // Уже на сайті — лише ціна, залишок і «під замовлення»
         if (before.price === o.price && before.stock === o.stock && !!before.onRequest === onRequest) continue;
         changes.push({ id: before.id, price: o.price, stock: o.stock, on_request: onRequest });
+        if (visibleChange(before, o.price, o.stock, onRequest)) visible++;
         const after = withDerived({ ...before, price: o.price, stock: o.stock, onRequest: onRequest || undefined });
         // Сповіщення: «знову в наявності» підписникам, «ціна знизилась» — тим, у кого в обраному
         if ((before.stock === 0 && o.stock > 0) || o.price < before.price) events.push({ after, before });
@@ -438,6 +458,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
     for (const [sku, p] of existing) {
       if (seen.has(sku) || p.stock === 0) continue;
       changes.push({ id: p.id, price: p.price, stock: 0, on_request: false });
+      visible++;
       result.outOfStock++;
     }
 
@@ -472,7 +493,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
         [jsonb(created.map((p) => ({ ...p, description: p.description ?? null, on_request: !!p.onRequest }))), id],
       );
     for (const e of events) await productEvents(q, e.after, snapshot(e.before), mails);
-    changed = changes.length + brandFixes.length + photoUpdates.length + created.length > 0;
+    changed = visible + brandFixes.length + photoUpdates.length + created.length > 0;
 
     const message =
       `Додано ${result.created}, оновлено ${result.updated}, закінчилось ${result.outOfStock}` +

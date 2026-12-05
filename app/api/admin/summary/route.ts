@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { LOW_STOCK } from "../../../components/catalog-data";
 import { isListed, missingCertificate } from "../../../lib/certificates";
 import { json, requireAdmin } from "../../../lib/server/auth";
-import { loadCatalog } from "../../../lib/server/catalog";
+import { loadCatalogViaSnapshot } from "../../../lib/server/catalog-snapshot";
 import { chatsWaiting } from "../../../lib/server/chat";
 import { ORDER_STATUSES, num, sql } from "../../../lib/server/db";
 
@@ -12,7 +12,10 @@ export async function GET(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const [products, statusRows, [revenue], [counts], waiting] = await Promise.all([
-    loadCatalog(),
+    // Зі знімка каталогу (~250 КБ через CDN), а не з бази (~2 МБ): зведення запитується
+    // на КОЖНІЙ сторінці адмінки (лічильники в меню) — це був найбільший трафік Supabase.
+    // Знімок актуальний: будь-яка зміна товарів збирає новий
+    loadCatalogViaSnapshot(),
     sql("select status, count(*) as n from orders group by status"),
     sql(
       `select coalesce(sum(total), 0) as total,

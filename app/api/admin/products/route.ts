@@ -10,8 +10,9 @@ import { tx } from "../../../lib/server/db";
 export async function GET(req: NextRequest) {
   const auth = await requireAdmin(req);
   if ("response" in auth) return auth.response;
-  // З описами — їх редагують у картці товару
-  return json({ products: await loadCatalog(undefined, { descriptions: true }) });
+  // БЕЗ описів: з ними список важив ~5,6 МБ трафіку Supabase на кожне відкриття «Товарів»
+  // (без — ~2 МБ). Опис редактор бере окремо: GET /api/admin/products/<код>
+  return json({ products: await loadCatalog() });
 }
 
 /** Новий товар */

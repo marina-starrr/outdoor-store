@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Product } from "../../components/catalog-data";
 import { loadCatalog } from "./catalog";
-import { sql } from "./db";
+import { sql, usesRemoteDatabase } from "./db";
 import { deleteCatalogFile, readCatalogFile, saveCatalogFile, uploadsEnabled } from "./photo-storage";
 
 /*
@@ -43,7 +43,12 @@ async function readState(): Promise<State | null> {
 
 /** Каталог: зі знімка, якщо він актуальний; інакше з бази (і новий знімок) */
 export async function loadCatalogViaSnapshot(): Promise<Product[]> {
-  if (!uploadsEnabled()) return loadCatalog();
+  /*
+   * Без сховища (зокрема локальний запуск із живою базою — завантаження там вимкнене)
+   * новий знімок не зберегти, але готовий актуальний знімок прочитати можна: інакше
+   * кожне відкриття сторінки на комп'ютері тягнуло весь каталог з живої бази (~2 МБ)
+   */
+  if (!uploadsEnabled()) return usesRemoteDatabase() ? readOnlySnapshot() : loadCatalog();
   let state: State | null;
   try {
     state = await readState();
@@ -65,6 +70,20 @@ export async function loadCatalogViaSnapshot(): Promise<Product[]> {
   const products = await loadCatalog();
   await publishSnapshot(state, products).catch((e) => console.error("[знімок каталогу] не вдалося зберегти", e));
   return products;
+}
+
+/** Лише читання готового знімка (без збереження нового); застарів чи немає — з бази */
+async function readOnlySnapshot(): Promise<Product[]> {
+  try {
+    const state = await readState();
+    if (state?.url && state.builtVersion === state.version) {
+      const products = JSON.parse(gunzipSync(await readCatalogFile(state.url)).toString("utf8"));
+      if (Array.isArray(products)) return products as Product[];
+    }
+  } catch (e) {
+    console.error("[знімок каталогу] не вдалося прочитати — каталог з бази", e);
+  }
+  return loadCatalog();
 }
 
 /** Зберігає знімок для версії state.version (якщо за цей час версія не змінилась) */

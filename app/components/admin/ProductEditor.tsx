@@ -86,6 +86,27 @@ export default function ProductEditor({
   const [errors, setErrors] = useState<ProductErrors>({});
   const [pending, setPending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /*
+   * Опис товару: у списку «Товари» описів немає (трафік Supabase), тож редактор
+   * бере його окремо. Поки не прийшов — зберегти не можна: інакше порожнє поле
+   * затерло б справжній опис
+   */
+  const needsDescription = !!product && product.description === undefined;
+  const [description, setDescription] = useState<"loading" | "ready" | "error">(needsDescription ? "loading" : "ready");
+  useEffect(() => {
+    if (!needsDescription) return;
+    let alive = true;
+    adminFetch<{ description: string }>(`/api/admin/products/${product.id}`)
+      .then((d) => {
+        if (!alive) return;
+        setForm((f) => (f.description ? f : { ...f, description: d.description }));
+        setDescription("ready");
+      })
+      .catch(() => alive && setDescription("error"));
+    return () => {
+      alive = false;
+    };
+  }, [needsDescription, product?.id]);
 
   const remove = async () => {
     if (!product) return;
@@ -129,6 +150,7 @@ export default function ProductEditor({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (description !== "ready") return;
     const { errors: found } = validateProduct(payload());
     if (Object.keys(found).length) {
       setErrors(found);
@@ -288,7 +310,20 @@ export default function ProductEditor({
 
           <Section title="Опис і характеристики">
             <F id="description" label="Опис" className="sm:col-span-2" hint="Абзаци — через порожній рядок. Порожньо — опис складеться автоматично з характеристик.">
-              <textarea id="pe-description" rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} className={`${inputCls()} resize-y`} />
+              <textarea
+                id="pe-description"
+                rows={5}
+                value={form.description}
+                disabled={description !== "ready"}
+                placeholder={description === "loading" ? "Завантажуємо опис…" : undefined}
+                onChange={(e) => set("description", e.target.value)}
+                className={`${inputCls()} resize-y disabled:opacity-60`}
+              />
+              {description === "error" && (
+                <p role="alert" className="mt-1.5 text-xs font-semibold text-[#e5484d]">
+                  Не вдалося завантажити опис — закрийте картку й відкрийте ще раз (без опису зберегти не можна, щоб його не затерти).
+                </p>
+              )}
             </F>
             <div className="sm:col-span-2">
               <p className="mb-2 text-sm font-bold">Характеристики</p>
@@ -315,7 +350,7 @@ export default function ProductEditor({
           <button
             type="submit"
             form="product-form"
-            disabled={pending}
+            disabled={pending || description !== "ready"}
             className="inline-flex items-center gap-2 rounded-full bg-[#ffd51f] px-7 py-3 text-sm font-extrabold shadow-[0_8px_20px_rgba(255,213,31,.35)] transition hover:bg-[#ffe044] disabled:opacity-60"
           >
             {pending && <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#082c45] border-t-transparent" aria-hidden="true" />}

@@ -4,9 +4,19 @@ import { applyProductInput, validateProduct } from "../../../../lib/admin-produc
 import { error, json, requireAdmin } from "../../../../lib/server/auth";
 import { ensureCatalog, invalidateCatalog, loadProducts, lockProduct, updateProduct } from "../../../../lib/server/catalog";
 import { categoriesReady } from "../../../../lib/server/categories";
-import { tx } from "../../../../lib/server/db";
+import { sql, tx } from "../../../../lib/server/db";
 import { sendMails, type Mail } from "../../../../lib/server/mail";
 import { productEvents, snapshot } from "../../../../lib/server/notifications";
+
+/** Опис товару — для редактора (у списку «Товари» описів немає, щоб не тягнути мегабайти) */
+export async function GET(req: NextRequest, ctx: RouteContext<"/api/admin/products/[id]">) {
+  const auth = await requireAdmin(req);
+  if ("response" in auth) return auth.response;
+  const { id } = await ctx.params;
+  const [row] = await sql("select description from products where id = $1", [id]);
+  if (!row) return error("Товар не знайдено", 404);
+  return json({ description: row.description ?? "" });
+}
 
 /**
  * Видалення товару. Товар, який уже є в замовленнях, видалити не можна
