@@ -704,8 +704,13 @@ export function ProductCard({
   return (
     <article className="product-card group flex flex-col !rounded-[22px] !p-2">
       <div className="relative">
+      {/*
+        prefetch={false} на всіх посиланнях картки: інакше кожна картка на екрані — запит
+        до сервера Netlify (кредити Free-плану); сторінка товару вантажиться при натисканні
+      */}
       <Link
         href={productUrl(product)}
+        prefetch={false}
         tabIndex={-1}
         aria-hidden="true"
         className="relative block aspect-[16/10] overflow-hidden rounded-[16px] bg-sky-50"
@@ -765,6 +770,7 @@ export function ProductCard({
         <h3 className="mt-1.5 line-clamp-2 text-[15px] font-extrabold leading-snug">
           <Link
             href={productUrl(product)}
+            prefetch={false}
             className="tap-y transition hover:text-[#098fd0]"
           >
             {title}
@@ -791,6 +797,7 @@ export function ProductCard({
           {chooseSize ? (
             <Link
               href={productUrl(product)}
+              prefetch={false}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-[#ffd51f] text-[#082c45] shadow-[0_8px_20px_rgba(255,213,31,.3)] transition hover:-translate-y-0.5 hover:bg-[#ffe044]"
               aria-label={`Обрати розмір: ${title}`}
               title="Обрати розмір"

@@ -268,6 +268,7 @@ export default function HitsPage({ testimonials: rawTestimonials = [] }: { testi
                   <li key={product.id}>
                     <Link
                       href={productUrl(product)}
+                      prefetch={false}
                       className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3 transition hover:bg-white/[0.12]"
                     >
                       <img src={resizeImage(product.image, 160)} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" loading="lazy" />
@@ -347,7 +348,7 @@ function TopCard({ product, place, onAdd }: { product: Product; place: number; o
   return (
     <article className="product-card group relative flex flex-col !rounded-[26px] !p-2.5">
       <div className="relative">
-        <Link href={productUrl(product)} tabIndex={-1} aria-hidden="true" className="block aspect-[16/10] overflow-hidden rounded-[20px] bg-sky-50">
+        <Link href={productUrl(product)} prefetch={false} tabIndex={-1} aria-hidden="true" className="block aspect-[16/10] overflow-hidden rounded-[20px] bg-sky-50">
           <img {...responsiveImage(product.image, "(min-width: 768px) 31vw, 92vw")} alt={product.name} decoding="async" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
         </Link>
         <span className={`absolute left-3 top-3 grid h-12 w-12 place-items-center rounded-full text-lg font-black shadow-lg ${placeStyles[place - 1]}`}>
@@ -367,7 +368,7 @@ function TopCard({ product, place, onAdd }: { product: Product; place: number; o
           )}
         </p>
         <h3 className="mt-2 text-lg font-extrabold leading-snug">
-          <Link href={productUrl(product)} className="tap-y transition hover:text-[#098fd0]">
+          <Link href={productUrl(product)} prefetch={false} className="tap-y transition hover:text-[#098fd0]">
             {product.name}
           </Link>
         </h3>

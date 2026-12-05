@@ -7,6 +7,9 @@ test.describe("SEO", () => {
     const text = await res.text();
     expect(text).toContain("Allow: /");
     expect(text).toContain("Disallow: /api/");
+    // Важкі SEO/ШІ-роботи — заборонені (кредити Netlify); Google — ні
+    expect(text).toMatch(/User-Agent: AhrefsBot[\s\S]*?Disallow: \/\n/);
+    expect(text).not.toMatch(/Googlebot/i);
     expect(text).toContain("Disallow: /admin");
     expect(text).toMatch(/Sitemap: .*\/sitemap\.xml/);
   });
@@ -139,7 +142,8 @@ test.describe("SEO", () => {
   test("головна: ціни «від … ₴» у категоріях — з каталогу", async ({ page }) => {
     await page.goto("/");
     const prices = await page.locator(".category-price").allTextContents();
-    expect(prices.length).toBe(4);
+    // ≥ 4: паралельний categories.spec може тимчасово додати свою категорію «на головній»
+    expect(prices.length).toBeGreaterThanOrEqual(4);
     for (const p of prices) expect(p).toMatch(/^від \d[\d\s ]* ₴$/);
   });
 
