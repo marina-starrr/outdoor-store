@@ -28,6 +28,11 @@ revoke all on function public.call_site(text) from public, anon, authenticated;
 -- Ціни й залишки — щогодини, кожен постачальник окремо (~5 с кожен)
 select cron.schedule('suppliers-ranger', '7 * * * *', $$ select public.call_site('/api/cron/suppliers?supplier=Ranger') $$);
 select cron.schedule('suppliers-atlantmarket', '9 * * * *', $$ select public.call_site('/api/cron/suppliers?supplier=Atlantmarket') $$);
+-- Vitan і Mangalzavod (додані 12.2026) — раз на 6 годин: кожен виклик коштує кредитів
+-- Netlify, а в Mangalzavod немає залишків (лише «є / немає»). Назви — точно як в адмінці.
+-- Запускати ПІСЛЯ того, як постачальників додано в адмінці на сайті
+select cron.schedule('suppliers-vitan', '17 */6 * * *', $$ select public.call_site('/api/cron/suppliers?supplier=Vitan') $$);
+select cron.schedule('suppliers-mangalzavod', '22 */6 * * *', $$ select public.call_site('/api/cron/suppliers?supplier=Mangalzavod') $$);
 -- Порція фото постачальників у наше сховище (до 7 с) — щогодини
 select cron.schedule('supplier-photos', '12 * * * *', $$ select public.call_site('/api/cron/suppliers?photos=1') $$);
 -- Неоплачені за 3 дні замовлення — щодня о 7:00 UTC (раніше — Vercel Cron)
