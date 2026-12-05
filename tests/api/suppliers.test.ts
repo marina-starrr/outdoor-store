@@ -175,6 +175,13 @@ describe("читання файлу постачальника", () => {
     for (const [name, slug] of expected) expect(suggestCategory(name), name).toBe(slug);
     // Одна категорія без шляху — як раніше
     expect(suggestCategory("Рації")).toBe("electronics");
+    // Mangalzavod: «ніжки» — не ножі; шампури, коптильні, кострові чаші — мангали
+    expect(suggestCategory("МАНГАЛИ > Мангали на знімних ніжках")).toBe("grills");
+    expect(suggestCategory("Ножі")).toBe("knives");
+    expect(suggestCategory("Ніж")).toBe("knives");
+    for (const name of ["Шампури та набори", "Подарункові набори шампурів", "Коптильні", "Кострові чаші"]) expect(suggestCategory(name), name).toBe("grills");
+    expect(suggestCategory("Сковороди з диску")).toBe("cookware");
+    expect(suggestCategory("Кемпінг > Кемпінгові стільці")).toBe("furniture");
     expect(suggestCategory("Тактичні аксесуари")).toBe("tactical");
   });
 
