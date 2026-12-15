@@ -3,29 +3,51 @@
 import { useEffect } from "react";
 
 /*
- * Статистика відвідувань — Cloudflare Web Analytics (безкоштовно, без cookie й без
- * персональних даних, тому банер згоди не потрібен). Дані: dash.cloudflare.com →
- * Web analytics → www.familycamping.pp.ua.
+ * Статистика відвідувань, обидві без cookie (банер згоди не потрібен):
+ * - Cloudflare Web Analytics — заходи й швидкість: dash.cloudflare.com → Web analytics;
+ * - Umami Cloud — унікальні люди за день (Visitors): cloud.umami.is. Адреси йдуть без
+ *   параметрів (data-exclude-search): у листах є /reset-password?token=…, токен не має вийти назовні.
+ *
  * - Лише на справжньому домені: локально, у тестах і на адресі *.netlify.app нічого не надсилає.
  * - Адмін-панель, відкрита напряму, не рахується (інакше власниця бачила б у статистиці переважно себе).
- *   Переходи сайтом скрипт рахує сам (зокрема й в адмінку) — у Cloudflare їх видно за адресою /admin.
+ *   Переходи сайтом скрипт рахує сам (зокрема й в адмінку) — у Cloudflare їх видно за адресою /admin,
+ *   а для Umami їх відкидає umamiBeforeSend.
  * Адресу читаємо в браузері (window.location), а не через usePathname: так компонент не робить
  * спільний макет динамічним і не змінює, як Next віддає сторінки.
- * Токен публічний: він є в коді кожної сторінки й працює лише для цього домену.
+ * Токен і website-id публічні: вони є в коді кожної сторінки й працюють лише для цього домену.
  */
 const HOST = "www.familycamping.pp.ua";
 const TOKEN = "c536dd0c47434f5f89aa11fa191675c6";
 const SRC = "https://static.cloudflareinsights.com/beacon.min.js";
+const UMAMI_ID = "ddd71912-a2c9-445f-95a2-e27311520464";
+const UMAMI_SRC = "https://cloud.umami.is/script.js";
+
+/** Umami викликає її перед кожним надсиланням; null — не надсилати */
+function umamiBeforeSend(_type: string, payload: { url?: string }) {
+  const { pathname } = new URL(payload.url ?? "/", window.location.href);
+  return pathname.startsWith("/admin") ? null : payload;
+}
+
+function addScript(src: string, data: Record<string, string>) {
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = src;
+  Object.assign(s.dataset, data);
+  document.body.appendChild(s);
+}
 
 export default function SiteAnalytics() {
   useEffect(() => {
     const { hostname, pathname } = window.location;
     if (hostname !== HOST || pathname.startsWith("/admin") || document.querySelector(`script[src="${SRC}"]`)) return;
-    const s = document.createElement("script");
-    s.defer = true;
-    s.src = SRC;
-    s.dataset.cfBeacon = JSON.stringify({ token: TOKEN });
-    document.body.appendChild(s);
+    addScript(SRC, { cfBeacon: JSON.stringify({ token: TOKEN }) });
+    Object.assign(window, { umamiBeforeSend });
+    addScript(UMAMI_SRC, {
+      websiteId: UMAMI_ID,
+      excludeSearch: "true",
+      excludeHash: "true",
+      beforeSend: "umamiBeforeSend",
+    });
   }, []);
 
   return null;

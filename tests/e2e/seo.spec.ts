@@ -99,15 +99,18 @@ test.describe("SEO", () => {
       // Статистика Cloudflare Web Analytics дозволена (скрипт і надсилання даних)
       expect(h["content-security-policy"]).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
       expect(h["content-security-policy"]).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
+      // Umami Cloud — унікальні відвідувачі
+      expect(h["content-security-policy"]).toMatch(/script-src [^;]*https:\/\/cloud\.umami\.is/);
+      expect(h["content-security-policy"]).toMatch(/connect-src [^;]*https:\/\/gateway\.umami\.is/);
     }
   });
 
   test("статистика відвідувань не вмикається поза справжнім доменом", async ({ page }) => {
     const beacon: string[] = [];
-    page.on("request", (r) => r.url().includes("cloudflareinsights.com") && beacon.push(r.url()));
+    page.on("request", (r) => /cloudflareinsights\.com|umami\.is/.test(r.url()) && beacon.push(r.url()));
     await page.goto("/");
     await expect(page.locator("h1").first()).toBeVisible();
-    await expect(page.locator('script[src*="cloudflareinsights"]')).toHaveCount(0);
+    await expect(page.locator('script[src*="cloudflareinsights"], script[src*="umami"]')).toHaveCount(0);
     expect(beacon).toEqual([]);
   });
 
