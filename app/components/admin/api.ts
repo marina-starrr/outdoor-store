@@ -23,8 +23,15 @@ export async function adminFetch<T>(path: string, init?: { method?: string; body
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(data.error ?? "Щось пішло не так", res.status, data.errors);
+  // Щось збережено — смужка «Оновити сайт» перевіряє, чи з'явились неопубліковані зміни
+  if ((init?.method ?? "GET") !== "GET" && !path.startsWith(PUBLISH_API)) window.dispatchEvent(new Event(ADMIN_SAVED_EVENT));
   return data as T;
 }
+
+export const PUBLISH_API = "/api/admin/publish";
+export const ADMIN_SAVED_EVENT = "fc:admin-saved";
+/** Змінено режим оновлення сайту — смужка «Оновити сайт» перечитує стан */
+export const PUBLISH_STATE_EVENT = "fc:publish-state";
 
 /** Завантаження даних для сторінки адмін-панелі з повторним запитом (reload) */
 export function useAdminData<T>(path: string) {

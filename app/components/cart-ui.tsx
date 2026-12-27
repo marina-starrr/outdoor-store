@@ -6,8 +6,7 @@ import { useCart } from "./Cart";
 import Icon from "./Icon";
 import { MAX_QTY, maxQtyFor, type ResolvedLine, type cartTotals } from "./cart-logic";
 import { categoryBySlug, formatPrice } from "./catalog-data";
-import { FREE_SHIPPING_FROM, FREE_SHIPPING_UNTIL } from "./shop-config";
-import { useFreeShippingPromo } from "./free-shipping";
+import { useFreeShipping } from "./free-shipping";
 import { productUrl } from "./product-details";
 import { resizeImage } from "./photo";
 
@@ -51,13 +50,14 @@ export function QtyStepper({
  * або, без кошика (сторінка товару), умова акції
  */
 export function ShippingNote({ totals }: { totals?: Pick<ReturnType<typeof cartTotals>, "freeShipping" | "freeShippingLeft"> }) {
-  const promo = useFreeShippingPromo();
+  const { active: promo, from, until } = useFreeShipping();
+  const untilNote = until ? ` (акція ${until})` : " (акція)";
   if (promo && totals?.freeShipping)
     return (
       <p data-testid="free-shipping-note" className="flex items-start gap-2 rounded-2xl bg-[#e7f7ee] px-4 py-3 text-sm text-[#1f5f3a]">
         <Icon name="truck" className="mt-0.5 h-4 w-4 shrink-0 text-[#1f9d55]" />
         <span>
-          <b>Доставка безкоштовна</b> — її сплатимо ми (акція до {FREE_SHIPPING_UNTIL})
+          <b>Доставка безкоштовна</b> — її сплатимо ми{untilNote}
         </span>
       </p>
     );
@@ -72,10 +72,10 @@ export function ShippingNote({ totals }: { totals?: Pick<ReturnType<typeof cartT
             </>
           ) : (
             <>
-              <b>Безкоштовна доставка</b> для замовлень від {formatPrice(FREE_SHIPPING_FROM)}
+              <b>Безкоштовна доставка</b> для замовлень від {formatPrice(from)}
             </>
-          )}{" "}
-          (акція до {FREE_SHIPPING_UNTIL}). Інакше — за тарифами перевізника, при отриманні
+          )}
+          {untilNote}. Інакше — за тарифами перевізника, при отриманні
         </span>
       </p>
     );
@@ -91,7 +91,8 @@ export function ShippingNote({ totals }: { totals?: Pick<ReturnType<typeof cartT
 
 /** Умови акції «безкоштовна доставка» — на сторінці «Доставка і оплата» (поки акція діє) */
 export function FreeShippingCallout() {
-  if (!useFreeShippingPromo()) return null;
+  const { active, from, period } = useFreeShipping();
+  if (!active) return null;
   return (
     <section data-testid="free-shipping-callout" className="flex flex-col gap-4 rounded-[24px] bg-[#e7f7ee] p-6 text-[#1f5f3a] sm:flex-row sm:items-center sm:p-8">
       <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white text-3xl" aria-hidden="true">
@@ -99,10 +100,10 @@ export function FreeShippingCallout() {
       </span>
       <div>
         <p className="text-2xl font-black tracking-[-0.03em] text-[#082c45]">
-          Безкоштовна доставка від {formatPrice(FREE_SHIPPING_FROM)}
+          Безкоштовна доставка від {formatPrice(from)}
         </p>
         <p className="mt-1 font-medium">
-          Акція діє з 3 грудня 2026 до 3 січня 2027 включно: якщо сума замовлення — від {formatPrice(FREE_SHIPPING_FROM)},
+          Акція діє{period ? ` ${period}` : ""}: якщо сума замовлення — від {formatPrice(from)},
           доставку Новою поштою чи Укрпоштою сплачуємо ми. Комісію перевізника за накладений платіж (якщо оберете його)
           сплачуєте ви.
         </p>

@@ -1,6 +1,7 @@
 import "server-only";
 import { PAYMENT_DAYS, canTransition, orderStatusInfo, type CancelReason, type OrderStatusId } from "../order-status";
-import { invalidateCatalog, productFromRow } from "./catalog";
+import { productFromRow } from "./catalog";
+import { catalogChanged } from "./catalog-publish";
 import { sql, tx, type Queryable, type StoredOrder } from "./db";
 import { sendMails, type Mail } from "./mail";
 import { guestOrderEvent, orderEvent, productEvents } from "./notifications";
@@ -114,7 +115,7 @@ export async function changeOrderStatus(
     if (e instanceof ReserveError) return { error: e.message };
     throw e;
   }
-  if (stockChanged) await invalidateCatalog();
+  if (stockChanged) await catalogChanged();
   await sendMails(mails);
   return result;
 }

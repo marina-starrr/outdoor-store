@@ -91,15 +91,20 @@ describe("акція: безкоштовна доставка від 5000 ₴", 
   const line = (price: number, qty = 1) => ({ id: cheap.id, qty, product: { ...cheap, price } });
 
   it("поки акція діє: від 5000 ₴ — безкоштовно, менше — скільки лишилось", () => {
-    expect(cartTotals([line(5000)], "np-branch", undefined, true)).toMatchObject({ freeShipping: true, freeShippingLeft: 0, shipping: 0, total: 5000 });
-    expect(cartTotals([line(2500, 2)], "np-branch", undefined, true).freeShipping).toBe(true);
-    expect(cartTotals([line(4999.5)], "np-branch", undefined, true)).toMatchObject({ freeShipping: false, freeShippingLeft: 0.5 });
-    expect(cartTotals([], "np-branch", undefined, true)).toMatchObject({ freeShipping: false, freeShippingLeft: 5000 });
+    expect(cartTotals([line(5000)], "np-branch", undefined, 5000)).toMatchObject({ freeShipping: true, freeShippingLeft: 0, shipping: 0, total: 5000 });
+    expect(cartTotals([line(2500, 2)], "np-branch", undefined, 5000).freeShipping).toBe(true);
+    expect(cartTotals([line(4999.5)], "np-branch", undefined, 5000)).toMatchObject({ freeShipping: false, freeShippingLeft: 0.5 });
+    expect(cartTotals([], "np-branch", undefined, 5000)).toMatchObject({ freeShipping: false, freeShippingLeft: 5000 });
+  });
+
+  it("поріг з адмінки: 3000 ₴ — від 3000 безкоштовно", () => {
+    expect(cartTotals([line(3000)], "np-branch", undefined, 3000)).toMatchObject({ freeShipping: true, freeShippingLeft: 0 });
+    expect(cartTotals([line(2000)], "np-branch", undefined, 3000)).toMatchObject({ freeShipping: false, freeShippingLeft: 1000 });
   });
 
   it("без акції — як раніше, навіть від 5000 ₴", () => {
     expect(cartTotals([line(9000)])).toMatchObject({ freeShipping: false, freeShippingLeft: null });
-    expect(cartTotals([line(9000)], "ukrposhta", undefined, false).freeShipping).toBe(false);
+    expect(cartTotals([line(9000)], "ukrposhta", undefined, null).freeShipping).toBe(false);
   });
 });
 

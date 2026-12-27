@@ -1,29 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "../../app/components/catalog-data";
-import { FREE_SHIPPING_FROM, freeShippingActive, holidaySeason, isNonReturnable, returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
+import { holidaySeason, isNonReturnable, returnsInfoEnabled, shipDay } from "../../app/components/shop-config";
 
 /* Київ узимку — UTC+2: 14:00 за Києвом = 12:00 UTC */
 const kyiv = (iso: string) => new Date(`${iso}+02:00`);
 
-describe("акція «безкоштовна доставка»: 03.12.2026 – 03.01.2027 включно, за Києвом", () => {
-  it("поріг — 5000 ₴", () => expect(FREE_SHIPPING_FROM).toBe(5000));
-
-  it("діє з першої хвилини 3 грудня до кінця 3 січня", () => {
-    expect(freeShippingActive(kyiv("2026-12-02T23:59:59"))).toBe(false);
-    expect(freeShippingActive(kyiv("2026-12-03T00:00:00"))).toBe(true);
-    expect(freeShippingActive(kyiv("2026-12-31T23:00:00"))).toBe(true);
-    expect(freeShippingActive(kyiv("2027-01-03T23:59:59"))).toBe(true);
-    expect(freeShippingActive(kyiv("2027-01-04T00:00:00"))).toBe(false);
-  });
-});
-
-describe("новорічні прикраси: 03.12.2026 – 14.01.2027 включно", () => {
-  it("з'являються 3 грудня й зникають після Старого Нового року", () => {
+describe("новорічні прикраси: 03.12.2026 – 31.01.2027 включно", () => {
+  it("з'являються 3 грудня й зникають після 31 січня", () => {
     expect(holidaySeason(kyiv("2026-12-02T23:59:59"))).toBe(false);
     expect(holidaySeason(kyiv("2026-12-03T00:00:00"))).toBe(true);
     expect(holidaySeason(kyiv("2027-01-10T12:00:00"))).toBe(true);
-    expect(holidaySeason(kyiv("2027-01-14T23:59:59"))).toBe(true);
-    expect(holidaySeason(kyiv("2027-01-15T00:00:00"))).toBe(false);
+    expect(holidaySeason(kyiv("2027-01-15T00:00:00"))).toBe(true);
+    expect(holidaySeason(kyiv("2027-01-31T23:59:59"))).toBe(true);
+    expect(holidaySeason(kyiv("2027-02-01T00:00:00"))).toBe(false);
   });
 });
 

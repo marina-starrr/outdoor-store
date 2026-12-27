@@ -18,7 +18,7 @@ import { SELLER } from "../lib/seller";
 import { PAYMENT_DAYS } from "../lib/order-status";
 import { CartItem, EmptyCart, ShippingNote, TrashIcon } from "./cart-ui";
 import { ORDER_CLAIMS_STORAGE_KEY, readIds, writeIds } from "./cart-storage";
-import { useFreeShippingPromo } from "./free-shipping";
+import { useFreeShipping } from "./free-shipping";
 import CityInput from "./CityInput";
 import SuggestInput from "./SuggestInput";
 import {
@@ -199,8 +199,8 @@ export default function CartPage() {
     setSubmitError("");
   }
 
-  const freeShippingOn = useFreeShippingPromo();
-  const totals = cartTotals(lines, delivery, promo, freeShippingOn);
+  const freeShippingFrom = useFreeShipping().activeFrom;
+  const totals = cartTotals(lines, delivery, promo, freeShippingFrom);
   // Склади: на кожен — окреме замовлення; умови складу обмежують доставку й оплату
   const parts = shipments(lines);
   const split = parts.length > 1;

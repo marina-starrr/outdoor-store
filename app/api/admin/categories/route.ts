@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { error, json, requireAdmin } from "../../../lib/server/auth";
-import { invalidateCatalog } from "../../../lib/server/catalog";
+import { catalogChanged } from "../../../lib/server/catalog-publish";
 import {
   CATEGORIES_MIGRATION_HINT,
   createCategory,
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
       await q.query("lock table categories in share row exclusive mode");
       return createCategory(q, checked.value);
     });
-    await invalidateCatalog();
+    await catalogChanged();
     return json({ category }, 201);
   } catch (e) {
     if (isCategoriesTableMissing(e)) return error(CATEGORIES_MIGRATION_HINT, 409);

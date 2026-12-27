@@ -10,11 +10,9 @@ import { useNotifications } from "./Notifications";
 import Icon, { type IconName } from "./Icon";
 import { navLinks } from "./data";
 import HeaderSearch from "./HeaderSearch";
-import { FREE_SHIPPING_DATES, FREE_SHIPPING_FROM } from "./shop-config";
-
-const PROMO_TEXT = `БЕЗКОШТОВНА ДОСТАВКА! З ${FREE_SHIPPING_DATES} на суму від ${FREE_SHIPPING_FROM} грн`;
-import { useFreeShippingPromo } from "./free-shipping";
-import { BarHolly, HangingDecor, MarqueeBranch, useHolidaySeason } from "./HolidayDecor";
+import { usePromoSettings } from "./free-shipping";
+import { HangingDecor, useHolidaySeason } from "./HolidayDecor";
+import TopBar from "./TopBar";
 
 export function BrandLogo({ size = "sm" }: { size?: "sm" | "lg" }) {
   const box =
@@ -101,43 +99,13 @@ export default function SiteHeader({
   const { favorites, compare } = useLists();
   const { unread } = useNotifications();
   const pathname = usePathname();
-  const promo = useFreeShippingPromo();
+  const { topBar } = usePromoSettings();
   const holiday = useHolidaySeason();
 
   return (
     <>
-      {/* Під час акції — про безкоштовну доставку, після 03.01 — знову звичайний напис (само, без деплою) */}
-      {promo ? (
-        // Червона смуга з «в'язаним» новорічним візерунком і бігучим рядком (globals.css → .promo-bar)
-        <Link href="/delivery" data-testid="promo-bar" className="promo-bar">
-          <span className="sr-only">{PROMO_TEXT}</span>
-          {holiday && <BarHolly />}
-          {holiday && <BarHolly flip />}
-          {/* Дві однакові половини: стрічка зсувається на половину — і рух безшовний */}
-          <span className="promo-marquee" aria-hidden="true">
-            <span className="promo-marquee-track">
-              {[0, 1].map((half) => (
-                <span key={half} className="promo-marquee-half">
-                  {Array.from({ length: 6 }, (_, i) => (
-                    <span key={i} className="promo-marquee-item">
-                      {holiday ? <MarqueeBranch /> : <span className="promo-dot">•</span>}
-                      <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </span>
-          </span>
-          {/* Для тих, хто вимкнув анімації в системі, — нерухомий напис */}
-          <span className="promo-static" aria-hidden="true">
-            <b>БЕЗКОШТОВНА ДОСТАВКА!</b> З {FREE_SHIPPING_DATES} на суму від {FREE_SHIPPING_FROM} грн
-          </span>
-        </Link>
-      ) : (
-        <div className="bg-[#067eb7] px-5 py-2.5 text-center text-xs font-bold tracking-wide text-white sm:text-sm">
-          Доставка по всій Україні Новою поштою та Укрпоштою
-        </div>
-      )}
+      {/* Смужка над сайтом — текст, колір і дати з адмінки («Смужка й акції»), без деплою */}
+      <TopBar bar={topBar} />
 
       <header className={`sticky top-0 z-50 border-b border-white/15 ${HEADER_BG} text-white`}>
         <div className={`mx-auto flex max-w-[1440px] items-center gap-2 ${HEADER_BG} px-4 py-4 min-[400px]:gap-2.5 min-[400px]:px-5 sm:gap-4 lg:px-8 xl:gap-5`}>

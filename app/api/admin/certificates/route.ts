@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { MAX_CERTIFICATE_BYTES, detectCertificateType } from "../../../lib/certificates";
 import { error, json, rateLimiter, requireAdmin } from "../../../lib/server/auth";
-import { invalidateCatalog, loadProducts, setCertificate, setCertificateExempt } from "../../../lib/server/catalog";
+import { loadProducts, setCertificate, setCertificateExempt } from "../../../lib/server/catalog";
+import { catalogChanged } from "../../../lib/server/catalog-publish";
 import { sql, tx } from "../../../lib/server/db";
 import { saveCertificateFile, uploadsEnabled } from "../../../lib/server/photo-storage";
 
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     if (isMissingColumn(e)) return error(MIGRATION_HINT, 409);
     throw e;
   }
-  await invalidateCatalog();
+  await catalogChanged();
   return json({ url, products: await productsByIds(ids) });
 }
 
@@ -81,6 +82,6 @@ export async function PATCH(req: NextRequest) {
     if (isMissingColumn(e)) return error(MIGRATION_HINT, 409);
     throw e;
   }
-  await invalidateCatalog();
+  await catalogChanged();
   return json({ products: await productsByIds([id]) });
 }

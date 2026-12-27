@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { error, json, requireAdmin } from "../../../../lib/server/auth";
-import { invalidateCatalog } from "../../../../lib/server/catalog";
+import { catalogChanged } from "../../../../lib/server/catalog-publish";
 import { isCategorySlug } from "../../../../components/catalog-data";
 import {
   CATEGORIES_MIGRATION_HINT,
@@ -23,7 +23,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/cate
   try {
     const category = await updateCategory(db, slug, checked.value);
     if (!category) return error("Категорію не знайдено", 404);
-    await invalidateCatalog();
+    await catalogChanged();
     return json({ category });
   } catch (e) {
     if (isCategoriesTableMissing(e)) return error(CATEGORIES_MIGRATION_HINT, 409);
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/admin/categ
     "update products set category = $2, updated_at = now() where id = any($1::text[]) and category <> $2 returning id",
     [ids, slug],
   );
-  if (moved.length) await invalidateCatalog();
+  if (moved.length) await catalogChanged();
   return json({ moved: moved.length });
 }
 
@@ -63,7 +63,7 @@ export async function DELETE(req: NextRequest, ctx: RouteContext<"/api/admin/cat
   try {
     const result = await deleteCategory(db, slug);
     if (!result.ok) return error(result.error, result.status);
-    await invalidateCatalog();
+    await catalogChanged();
     return json({ ok: true });
   } catch (e) {
     if (isCategoriesTableMissing(e)) return error(CATEGORIES_MIGRATION_HINT, 409);

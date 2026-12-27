@@ -22,9 +22,10 @@ export const contacts = {
 
 /**
  * Сторінки магазину в соцмережах (лише справжні — іконка без сторінки нікуди не веде).
- * Instagram і YouTube додати сюди, коли з'являться
+ * YouTube додати сюди, коли з'явиться. Адреси — без міток «поділитися» (?igsh=, ?knvt=)
  */
 export const socialLinks: { icon: "facebook" | "instagram" | "tiktok" | "youtube"; label: string; href: string }[] = [
+  { icon: "instagram", label: "Instagram", href: "https://www.instagram.com/familycamping.ua/" },
   { icon: "facebook", label: "Facebook", href: "https://www.facebook.com/share/1D3RsQUZik/" },
   { icon: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@familycamping.tourism" },
 ];

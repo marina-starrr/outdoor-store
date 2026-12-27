@@ -69,9 +69,22 @@ test("кошик: до 5000 ₴ — скільки лишилось, від 5000
 test("після акції смуга й підказки — як раніше", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-01-04T00:00:01+02:00"));
   await page.goto("/");
-  await expect(page.getByText("Доставка по всій Україні Новою поштою та Укрпоштою")).toBeVisible();
-  await expect(page.getByTestId("promo-bar")).toHaveCount(0);
+  // Звичайний напис — нерухомо; до кінця січня ще святковий червоний (рішення власниці)
+  const bar = page.getByTestId("promo-bar");
+  await expect(bar).toHaveText("Доставка по всій Україні Новою поштою та Укрпоштою");
+  await expect(bar).toHaveAttribute("data-color", "red");
+  await expect(bar.getByTestId("promo-message")).toHaveCount(0);
   await page.goto("/delivery");
   await expect(page.getByText("Доставка — за тарифами перевізника", { exact: true })).toBeVisible();
   await expect(page.getByTestId("free-shipping-callout")).toHaveCount(0);
+});
+
+test("з 01.02.2027 звичайний напис — на синьому, без прикрас", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-02-01T00:00:01+02:00"));
+  await page.goto("/");
+  const bar = page.getByTestId("promo-bar");
+  await expect(bar).toHaveText("Доставка по всій Україні Новою поштою та Укрпоштою");
+  await expect(bar).toHaveAttribute("data-color", "blue");
+  expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 126, 183)");
+  await expect(bar.getByTestId("promo-sprig")).toHaveCount(0);
 });

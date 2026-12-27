@@ -81,7 +81,8 @@ test.describe("футер", () => {
     await page.goto("/");
     const footer = page.locator("footer");
     await expect(footer.getByRole("link", { name: "Обмін і повернення" })).toHaveAttribute("href", "/returns");
-    // Соцмережі — лише справжні сторінки (Facebook і TikTok), без «#»
+    // Соцмережі — лише справжні сторінки (Instagram, Facebook і TikTok), без «#»
+    await expect(footer.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://www.instagram.com/familycamping.ua/");
     await expect(footer.getByRole("link", { name: "Facebook" })).toHaveAttribute("href", /^https:\/\/www\.facebook\.com\//);
     await expect(footer.getByRole("link", { name: "TikTok" })).toHaveAttribute("href", "https://www.tiktok.com/@familycamping.tourism");
     await expect(footer.locator('a[href="#"]')).toHaveCount(0);

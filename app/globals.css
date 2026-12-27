@@ -103,6 +103,73 @@
     background-position: 12px 0;
   }
 
+  /*
+   * Інші кольори смужки (адмінка → «Смужка й акції»): суцільні, без «в'язаного»
+   * візерунка і нижчі — як звичайна інформаційна смуга
+   */
+  .promo-bar.promo-blue,
+  .promo-bar.promo-yellow,
+  .promo-bar.promo-green,
+  .promo-bar.promo-custom {
+    padding: 10px 0;
+  }
+
+  .promo-bar.promo-blue::before,
+  .promo-bar.promo-blue::after,
+  .promo-bar.promo-yellow::before,
+  .promo-bar.promo-yellow::after,
+  .promo-bar.promo-green::before,
+  .promo-bar.promo-green::after,
+  .promo-bar.promo-custom::before,
+  .promo-bar.promo-custom::after {
+    display: none;
+  }
+
+  /* Свій колір з палітри: фон і текст — зі style (TopBar.tsx); крапка-розділювач — кольором тексту */
+  .promo-bar.promo-custom .promo-dot {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  .promo-bar.promo-blue,
+  .promo-bar.promo-blue:hover {
+    --promo-bg: #067eb7;
+  }
+
+  .promo-bar.promo-green,
+  .promo-bar.promo-green:hover {
+    --promo-bg: #1f7a45;
+  }
+
+  .promo-bar.promo-yellow,
+  .promo-bar.promo-yellow:hover {
+    --promo-bg: #ffd51f;
+    color: #082c45;
+  }
+
+  .promo-bar.promo-yellow .promo-dot {
+    color: #a20721;
+  }
+
+  /* Посилання окремого напису в бігучому рядку */
+  .promo-item-link {
+    text-underline-offset: 3px;
+  }
+
+  .promo-item-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Звичайний напис (жоден напис з датами не діє) — нерухомо, посередині */
+  .promo-plain .promo-static {
+    display: block;
+    padding-inline: 16px;
+  }
+
+  .promo-plain.promo-red .promo-static {
+    padding-inline: 60px;
+  }
+
   .promo-marquee {
     /* flex, а не block: картинка-гілка першою в рядку інакше зсуває базову лінію й робить смугу вищою */
     display: flex;

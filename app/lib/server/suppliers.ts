@@ -6,7 +6,8 @@ import { PLACEHOLDER_PHOTO } from "../../components/photo";
 import { MAX_QTY } from "../../components/cart-logic";
 import { MAX_IMAGES, slugify } from "../admin-product";
 import { AUTO_CATEGORY, PATH_SEPARATOR, categoryFromName, suggestCategory, type MappedCategory } from "../supplier-categories";
-import { LIST_COLUMNS, invalidateCatalog, productFromRow } from "./catalog";
+import { LIST_COLUMNS, productFromRow } from "./catalog";
+import { catalogChanged } from "./catalog-publish";
 import { db, iso, jsonb, sql, tx, type Queryable, type Row } from "./db";
 import { sendMails, type Mail } from "./mail";
 import { productEvents, snapshot } from "./notifications";
@@ -314,7 +315,7 @@ export async function updateSupplier(
       [id, patch.codAllowed ?? null, patch.novaPoshtaOnly ?? null, days],
     );
     // Умови показуються на сторінках товарів і в кошику
-    await invalidateCatalog();
+    await catalogChanged();
   }
 }
 
@@ -510,7 +511,7 @@ export async function syncSupplier(id: string, feedOverride?: Feed): Promise<Syn
   });
 
   // Щогодинне оновлення — у фоні: відвідувачі не чекають перебудови сторінок
-  if (changed) await invalidateCatalog("background");
+  if (changed) await catalogChanged("background");
   await sendMails(mails);
   return result;
 }

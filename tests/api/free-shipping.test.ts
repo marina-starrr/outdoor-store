@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as adminOrders from "../../app/api/admin/orders/route";
+import * as promoRoute from "../../app/api/admin/promo/route";
 import * as register from "../../app/api/auth/register/route";
 import * as orders from "../../app/api/orders/route";
 import { seedProducts, withDerived, type Product } from "../../app/components/catalog-data";
@@ -117,5 +118,34 @@ describe("безкоштовна доставка від 5000 ₴", () => {
     vi.setSystemTime(PROMO_DAY);
     const rows = await dbQuery("select last_delivery from users where last_delivery is not null");
     for (const r of rows) expect(r.last_delivery.freeShipping).toBeUndefined();
+  });
+});
+
+describe("умови акції з адмінки («Смужка й акції»)", () => {
+  const savePromo = (freeShipping: object) =>
+    call(promoRoute.PUT as never, {
+      method: "PUT",
+      cookie: admin,
+      body: { topBar: { color: "auto", messages: [], fallback: "Доставка по всій Україні" }, freeShipping },
+    });
+
+  it("новий поріг і дати: сервер рахує за ними; після кінцевої дати — не діє", async () => {
+    expect((await savePromo({ enabled: true, from: 3000, start: "2027-02-01", end: "2027-02-14" })).status).toBe(200);
+
+    vi.setSystemTime(new Date("2027-02-05T12:00:00+02:00"));
+    const during = await place([{ id: ids.small, qty: 1 }]);
+    expect(during.data.order.total).toBe(3000);
+    expect(during.data.order.delivery.freeShipping).toBe(true);
+
+    vi.setSystemTime(new Date("2027-02-15T00:00:01+02:00"));
+    const after = await place([{ id: ids.small, qty: 1 }]);
+    expect(after.data.order.delivery.freeShipping).toBeUndefined();
+  });
+
+  it("вимкнена акція не діє навіть у межах дат", async () => {
+    await savePromo({ enabled: false, from: 3000, start: "2027-02-01", end: "2027-02-14" });
+    vi.setSystemTime(new Date("2027-02-05T12:00:00+02:00"));
+    const r = await place([{ id: ids.big, qty: 1 }]);
+    expect(r.data.order.delivery.freeShipping).toBeUndefined();
   });
 });

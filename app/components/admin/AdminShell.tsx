@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "../Auth";
 import AuthForms from "../AuthForms";
 import Icon, { type IconName } from "../Icon";
 import { BrandLogo } from "../SiteHeader";
 import { useResendVerification } from "../useResendVerification";
-import { useAdminData } from "./api";
+import { ADMIN_SAVED_EVENT, PUBLISH_API, PUBLISH_STATE_EVENT, adminFetch, shortDate, useAdminData } from "./api";
 
 export type AdminSummary = {
   orders: { total: number; byStatus: Record<string, number> };
@@ -33,6 +33,7 @@ const nav: {
   { href: "/admin/products", label: "Товари", icon: "tent", badge: (s) => s.products.outOfStock },
   { href: "/admin/categories", label: "Категорії", icon: "backpack" },
   { href: "/admin/home", label: "Головна сторінка", icon: "star" },
+  { href: "/admin/promo", label: "Смужка й акції", icon: "bell" },
   { href: "/admin/suppliers", label: "Постачальники", icon: "truck" },
   { href: "/admin/orders", label: "Замовлення", icon: "package", badge: (s) => s.orders.byStatus.new ?? 0 },
   { href: "/admin/chats", label: "Чат", icon: "chat", badge: (s) => s.chats?.waiting ?? 0 },
@@ -161,6 +162,7 @@ function AdminFrame({
         </nav>
 
         <main className="min-w-0">
+          <PublishBar />
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-[clamp(1.6rem,3vw,2.2rem)] font-extrabold tracking-[-0.04em]">{title}</h1>
             {actions}
@@ -169,6 +171,78 @@ function AdminFrame({
         </main>
       </div>
     </div>
+  );
+}
+
+export type PublishState = { mode: "manual" | "auto"; pendingSince: string | null };
+
+/**
+ * «На сайті ще не видно змін» + кнопка «Оновити сайт» (режим «кнопкою», див.
+ * lib/server/catalog-publish.ts). Стан перечитується після кожного збереження в адмінці
+ * (подія ADMIN_SAVED_EVENT) і при поверненні на вкладку — без постійних запитів
+ */
+function PublishBar() {
+  const { data, setData, reload } = useAdminData<PublishState>(PUBLISH_API);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState("");
+
+  useEffect(() => {
+    const onSaved = () => {
+      setDone(false);
+      reload();
+    };
+    const onVisible = () => document.visibilityState === "visible" && reload();
+    window.addEventListener(ADMIN_SAVED_EVENT, onSaved);
+    window.addEventListener(PUBLISH_STATE_EVENT, reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener(ADMIN_SAVED_EVENT, onSaved);
+      window.removeEventListener(PUBLISH_STATE_EVENT, reload);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
+
+  const publish = async () => {
+    setBusy(true);
+    setFailed("");
+    try {
+      setData(await adminFetch<PublishState>(PUBLISH_API, { method: "POST" }));
+      setDone(true);
+    } catch (e) {
+      setFailed((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done && !data?.pendingSince) {
+    return (
+      <p role="status" className="mb-5 rounded-[18px] bg-[#e7f6ec] px-4 py-3 text-sm font-bold text-[#1f7a45]">
+        Сайт оновлено — покупці вже бачать усі зміни.
+      </p>
+    );
+  }
+  if (!data?.pendingSince) return null;
+  return (
+    <section
+      aria-label="Оновлення сайту"
+      className="mb-5 flex flex-col gap-3 rounded-[18px] border-2 border-[#ffd51f] bg-[#fff7d6] px-4 py-3 sm:flex-row sm:items-center"
+    >
+      <p className="text-sm text-[#5c4a00]">
+        <b className="block text-[#082c45]">На сайті ще не видно змін (з {shortDate(data.pendingSince)})</b>
+        Покупці побачать їх після натискання «Оновити сайт» або вночі — сайт оновиться сам.
+        {failed && <span className="mt-1 block font-bold text-[#c53035]">{failed}</span>}
+      </p>
+      <button
+        type="button"
+        onClick={publish}
+        disabled={busy}
+        className="shrink-0 rounded-full bg-[#082c45] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0d3d5e] disabled:opacity-60 sm:ml-auto"
+      >
+        {busy ? "Оновлюємо…" : "Оновити сайт"}
+      </button>
+    </section>
   );
 }
 

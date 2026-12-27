@@ -9,7 +9,7 @@ import { cartTotals } from "./cart-logic";
 import { CartItem, EmptyCart, ShippingNote } from "./cart-ui";
 import { formatPrice, productsWord } from "./catalog-data";
 import { useHydrated } from "./use-hydrated";
-import { useFreeShippingPromo } from "./free-shipping";
+import { useFreeShipping } from "./free-shipping";
 
 /** Бокова панель кошика — відкривається з іконки в хедері */
 export default function CartDrawer() {
@@ -22,7 +22,7 @@ export default function CartDrawer() {
   const count = hydrated ? cart.count : 0;
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
-  const totals = cartTotals(lines, undefined, undefined, useFreeShippingPromo());
+  const totals = cartTotals(lines, undefined, undefined, useFreeShipping().activeFrom);
 
   // Закриваємо при переході на іншу сторінку
   useEffect(() => {

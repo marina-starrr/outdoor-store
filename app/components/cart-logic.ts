@@ -1,5 +1,5 @@
 import type { Product } from "./catalog-data";
-import { FREE_SHIPPING_FROM, discountsEnabled } from "./shop-config";
+import { discountsEnabled } from "./shop-config";
 
 export const MAX_QTY = 20;
 
@@ -154,8 +154,11 @@ export function cartTotals(
   lines: ResolvedLine[],
   delivery: DeliveryId = "np-branch",
   promo?: string,
-  /** Акція «безкоштовна доставка» діє (сервер — freeShippingActive(), компоненти — useFreeShippingPromo()) */
-  freeShippingOn = false,
+  /**
+   * Поріг акції «безкоштовна доставка», якщо вона зараз діє; null — не діє
+   * (сервер — loadPromo() + freeShippingActive(), компоненти — useFreeShipping())
+   */
+  freeShippingFrom: number | null = null,
 ) {
   // До копійки: ціни постачальників бувають з копійками, а 0.1 + 0.2 у JS — не 0.3
   const subtotal = toCents(lines.reduce((s, l) => s + l.product.price * l.qty, 0));
@@ -172,8 +175,9 @@ export function cartTotals(
   void delivery;
   const shipping = 0;
   const total = toCents(subtotal - promoDiscount + shipping);
-  // Акція: від FREE_SHIPPING_FROM доставку сплачує магазин
-  const promoActive = freeShippingOn;
+  // Акція: від порогу доставку сплачує магазин
+  const promoActive = freeShippingFrom !== null;
+  const from = freeShippingFrom ?? 0;
   return {
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal,
@@ -184,9 +188,9 @@ export function cartTotals(
     shipping,
     total,
     /** Доставка безкоштовна (акція діє і сума від порогу) */
-    freeShipping: promoActive && total >= FREE_SHIPPING_FROM,
+    freeShipping: promoActive && total >= from,
     /** Скільки додати до безкоштовної доставки; null — акція не діє */
-    freeShippingLeft: promoActive ? toCents(Math.max(0, FREE_SHIPPING_FROM - total)) : null,
+    freeShippingLeft: promoActive ? toCents(Math.max(0, from - total)) : null,
   };
 }
 

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoHorizontalScroll } from "./helpers";
 
 /*
- * Новорічні прикраси (03.12.2026 – 14.01.2027) — малюнки, які обрала власниця:
+ * Новорічні прикраси (03.12.2026 – 31.01.2027) — малюнки, які обрала власниця:
  * падуб на краях смуги акції, ялинкова гілка між повтореннями тексту, кульки на
  * ниточках під шапкою сайту, три кульки в куті розділу категорій на головній.
  * Годинник браузера підмінений — тест не залежить від сьогоднішньої дати.
@@ -71,11 +71,20 @@ test("кульки не гойдаються й снігу немає, якщо 
   await expect(page.getByTestId("snowfall")).toBeHidden();
 });
 
-test("після 14.01.2027 прикрас немає", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2027-01-15T00:00:01+02:00"));
+test("до кінця січня прикраси й червона смужка лишаються (уже без акції)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-31T23:00:00+02:00"));
+  await page.goto("/");
+  await expect(page.getByTestId("hanging-decor")).toHaveCount(1);
+  const bar = page.getByTestId("promo-bar");
+  await expect(bar).toHaveAttribute("data-color", "red");
+  await expect(bar.getByTestId("promo-sprig")).toHaveCount(2);
+});
+
+test("з 01.02.2027 прикрас немає", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-02-01T00:00:01+02:00"));
   await page.goto("/");
   await expect(page.getByTestId("hanging-decor")).toHaveCount(0);
   await expect(page.getByTestId("corner-baubles")).toHaveCount(0);
   await expect(page.getByTestId("snowfall")).toHaveCount(0);
-  await expect(page.getByTestId("promo-bar")).toHaveCount(0);
+  await expect(page.getByTestId("promo-sprig")).toHaveCount(0);
 });

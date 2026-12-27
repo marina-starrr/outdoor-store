@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { withDerived, type Product } from "../../../components/catalog-data";
 import { applyProductInput, slugify, validateProduct } from "../../../lib/admin-product";
 import { json, requireAdmin } from "../../../lib/server/auth";
-import { ensureCatalog, insertProduct, invalidateCatalog, loadCatalog } from "../../../lib/server/catalog";
+import { ensureCatalog, insertProduct, loadCatalog } from "../../../lib/server/catalog";
+import { catalogChanged } from "../../../lib/server/catalog-publish";
 import { categoriesReady } from "../../../lib/server/categories";
 import { tx } from "../../../lib/server/db";
 
@@ -52,6 +53,6 @@ export async function POST(req: NextRequest) {
   });
   if ("conflict" in result) return json({ error: "Товар з таким кодом уже існує", errors: { id: "Код зайнятий" } }, 409);
 
-  await invalidateCatalog();
+  await catalogChanged();
   return json({ product: result.product }, 201);
 }

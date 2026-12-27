@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { cleanText, error, getUser, isSameOrigin, json, knownProductIds, rateLimiter } from "../../../../lib/server/auth";
-import { invalidateCatalog } from "../../../../lib/server/catalog";
+import { catalogChanged } from "../../../../lib/server/catalog-publish";
 import { reviewFromRow, sql } from "../../../../lib/server/db";
 import { REVIEW_MAX, REVIEW_MIN, approvedReviews, hasBought, ownReview, reviewAuthor } from "../../../../lib/server/reviews";
 import { newReviewText, notifyAdmin } from "../../../../lib/server/telegram";
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/products/[i
   );
   const review = reviewFromRow(row);
   // Якщо змінили вже схвалений відгук — він знову на модерації, рейтинг товару зміниться
-  await invalidateCatalog();
+  await catalogChanged();
   await notifyAdmin(newReviewText(review));
   return json({ mine: { rating: review.rating, text: review.text, status: review.status } });
 }

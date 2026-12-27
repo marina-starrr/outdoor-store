@@ -5,9 +5,10 @@ import { useState } from "react";
 import Icon, { type IconName } from "../Icon";
 import { categoryBySlug, formatPrice } from "../catalog-data";
 import { orderStatusInfo, statusLabel, type OrderStatusId } from "../../lib/order-status";
-import AdminShell, { LoadError, Panel, type AdminSummary } from "./AdminShell";
-import { adminFetch, shortDate, useAdminData } from "./api";
+import AdminShell, { LoadError, Panel, type AdminSummary, type PublishState } from "./AdminShell";
+import { PUBLISH_API, PUBLISH_STATE_EVENT, adminFetch, shortDate, useAdminData } from "./api";
 import type { AdminOrder } from "./AdminOrders";
+import { ANALYTICS_HOST, deviceIgnored, setDeviceIgnored } from "../SiteAnalytics";
 
 export default function AdminDashboard() {
   return (
@@ -120,8 +121,108 @@ function Dashboard() {
         </Panel>
       </div>
 
+      <PublishModePanel />
+      <DeviceStatsPanel />
       <MailCheck />
     </div>
+  );
+}
+
+const publishModes: { mode: PublishState["mode"]; label: string; note: string }[] = [
+  {
+    mode: "manual",
+    label: "Кнопкою «Оновити сайт» (економно)",
+    note: "Зміни одразу в базі, в адмінці й при оформленні замовлення, а сторінки сайту оновлюються один раз — коли натиснете кнопку або вночі самі. Скільки б змін ви не зробили, хостинг перебудовує сайт один раз.",
+  },
+  {
+    mode: "auto",
+    label: "Одразу після кожної зміни",
+    note: "Кожне збереження, замовлення чи оновлення постачальника перебудовує весь сайт — так кредити Netlify закінчуються найшвидше.",
+  },
+];
+
+/**
+ * «Не рахувати цей пристрій» у статистиці людей (Umami): позначка в цьому браузері
+ * (SiteAnalytics.tsx). Сховище браузера окреме для кожної адреси сайту — тож позначка
+ * діє лише там, де відкрито адмінку (на справжньому домені)
+ */
+function DeviceStatsPanel() {
+  const [ignored, setIgnored] = useState(deviceIgnored);
+  const onRealSite = typeof window !== "undefined" && window.location.hostname === ANALYTICS_HOST;
+  return (
+    <Panel>
+      <h2 className="text-lg font-extrabold">Статистика відвідувань</h2>
+      <p className="mt-1 text-sm text-[#527083]">
+        Щоб ваші власні заходи на сайт не потрапляли в число відвідувачів (Umami), позначте кожен свій телефон і комп&apos;ютер:
+        відкрийте на ньому адмінку й увімкніть перемикач. Адмін-панель не рахується ніколи.
+      </p>
+      <label className="mt-4 flex cursor-pointer items-center gap-3 text-sm font-bold">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-[#098fd0]"
+          checked={ignored}
+          onChange={(e) => {
+            setDeviceIgnored(e.target.checked);
+            setIgnored(e.target.checked);
+          }}
+        />
+        Не рахувати цей пристрій
+      </label>
+      <p role="status" className="mt-2 text-xs text-[#527083]">
+        {ignored ? "Цей пристрій у статистиці не враховується." : "Цей пристрій зараз рахується як відвідувач."}
+        {!onRealSite && ` Позначка діє лише в адмінці на ${ANALYTICS_HOST} — відкрийте її там.`}
+        {" "}Якщо очистити дані браузера (історію, файли сайту), позначку треба поставити знову.
+      </p>
+    </Panel>
+  );
+}
+
+/** Режим оновлення сайту після змін (lib/server/catalog-publish.ts) */
+function PublishModePanel() {
+  const { data, setData, error } = useAdminData<PublishState>(PUBLISH_API);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const choose = async (mode: PublishState["mode"]) => {
+    if (!data || mode === data.mode) return;
+    const before = data;
+    // Перемикач рухається одразу; не вдалося зберегти — повертається назад
+    setData({ ...data, mode });
+    setBusy(true);
+    setFailed("");
+    try {
+      setData(await adminFetch<PublishState>(PUBLISH_API, { method: "PUT", body: { mode } }));
+      window.dispatchEvent(new Event(PUBLISH_STATE_EVENT));
+    } catch (e) {
+      setData(before);
+      setFailed((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (error) return null;
+  return (
+    <Panel>
+      <h2 className="text-lg font-extrabold">Оновлення сайту</h2>
+      <p className="mt-1 text-sm text-[#527083]">Коли покупці бачать зміни товарів, категорій, відгуків і нові ціни постачальників.</p>
+      <fieldset className="mt-4 grid gap-3 md:grid-cols-2" disabled={!data || busy}>
+        <legend className="sr-only">Режим оновлення сайту</legend>
+        {publishModes.map((m) => (
+          <label
+            key={m.mode}
+            className={`flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition ${
+              data?.mode === m.mode ? "border-[#098fd0] bg-[#eef6fb]" : "border-[#e3edf3] hover:border-[#b9d9ec]"
+            }`}
+          >
+            <input type="radio" name="publish-mode" className="mt-1 h-4 w-4 shrink-0 accent-[#098fd0]" checked={data?.mode === m.mode} onChange={() => choose(m.mode)} />
+            <span>
+              <b className="block text-sm">{m.label}</b>
+              <span className="mt-1 block text-xs text-[#527083]">{m.note}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {failed && <p className="mt-3 text-sm font-bold text-[#c53035]">{failed}</p>}
+    </Panel>
   );
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../Icon";
 import type { Product } from "../catalog-data";
 import { MAX_CERTIFICATE_BYTES, matchCertificateFile, missingCertificate, needsCertificate } from "../../lib/certificates";
+import { ADMIN_SAVED_EVENT } from "./api";
 
 /*
  * Сертифікати на ножі в адмін-панелі:
@@ -31,6 +32,7 @@ export async function uploadCertificate(file: File, ids: string[]): Promise<Prod
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Не вдалося завантажити файл");
+  window.dispatchEvent(new Event(ADMIN_SAVED_EVENT));
   return data.products as Product[];
 }
 
@@ -44,6 +46,7 @@ export async function patchCertificate(body: { id: string; certificate?: null; e
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Щось пішло не так");
+  window.dispatchEvent(new Event(ADMIN_SAVED_EVENT));
   return data.products as Product[];
 }
 

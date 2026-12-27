@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
+import { DEFAULT_PROMO, FREE_SHIPPING_KEY, TOP_BAR_KEY, parsePromo, type PromoSettings } from "../promo";
 import { db, type Queryable } from "./db";
 
 /*
@@ -56,11 +57,40 @@ export async function saveSetting(key: string, value: string | null, q: Queryabl
     );
 }
 
-/** Скидає кеш налаштувань і готову головну сторінку — зміни видно одразу */
-export function invalidateSiteSettings() {
+/** Смужка над сайтом і акція доставки — свіжі з бази (оформлення замовлення, адмінка) */
+export async function loadPromo(q: Queryable = db): Promise<PromoSettings> {
+  const [topBar, freeShipping] = await Promise.all([loadSetting(TOP_BAR_KEY, q), loadSetting(FREE_SHIPPING_KEY, q)]);
+  return parsePromo(topBar, freeShipping);
+}
+
+/**
+ * Смужка й акція для сторінок (кешовані; на кожній сторінці — у layout). Скидаються,
+ * щойно адміністратор зберігає нові (invalidateSiteSettings). База недоступна —
+ * значення за замовчуванням, але ненадовго: щоб збій не завис у кеші на добу
+ */
+export async function getPromo(): Promise<PromoSettings> {
+  "use cache";
+  cacheTag(SITE_SETTINGS_TAG);
+  try {
+    const promo = await loadPromo();
+    cacheLife({ stale: 300, revalidate: 86_400, expire: 7 * 86_400 });
+    return promo;
+  } catch (e) {
+    console.error("[налаштування] смужка й акція — за замовчуванням", e);
+    cacheLife({ stale: 60, revalidate: 60, expire: 300 });
+    return DEFAULT_PROMO;
+  }
+}
+
+/**
+ * Скидає кеш налаштувань — зміни видно одразу.
+ * everywhere — налаштування на всіх сторінках (смужка над сайтом); інакше — лише головна
+ */
+export function invalidateSiteSettings(everywhere = false) {
   try {
     revalidateTag(SITE_SETTINGS_TAG, { expire: 0 });
-    revalidatePath("/");
+    if (everywhere) revalidatePath("/", "layout");
+    else revalidatePath("/");
   } catch {
     /* поза запитом Next (напр. у модульних тестах) кешу немає */
   }

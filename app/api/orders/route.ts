@@ -26,8 +26,10 @@ import {
   sanitizeCart,
   sha256,
 } from "../../lib/server/auth";
-import { freeShippingActive } from "../../components/shop-config";
-import { invalidateCatalog, loadProducts } from "../../lib/server/catalog";
+import { freeShippingActive } from "../../lib/promo";
+import { loadPromo } from "../../lib/server/site-settings";
+import { loadProducts } from "../../lib/server/catalog";
+import { catalogChanged } from "../../lib/server/catalog-publish";
 import { tx, type StoredOrder } from "../../lib/server/db";
 import { setCart } from "../../lib/server/lists";
 import { sendMail } from "../../lib/server/mail";
@@ -88,8 +90,9 @@ export async function POST(req: NextRequest) {
 
   const promo = cleanText(body.promo, 20).toUpperCase() || undefined;
   const validPromo = promo && promoCodes[promo] ? promo : undefined;
-  // Акцію перевіряємо за часом сервера (а не браузера)
-  const totals = cartTotals(lines, method, validPromo, freeShippingActive());
+  // Акцію перевіряємо за часом сервера (а не браузера) і свіжими налаштуваннями з бази
+  const { freeShipping } = await loadPromo();
+  const totals = cartTotals(lines, method, validPromo, freeShippingActive(freeShipping) ? freeShipping.from : null);
   if (paymentOption.minTotal && totals.total < paymentOption.minTotal)
     return error(`«${paymentOption.title}» доступна від ${paymentOption.minTotal} ₴`);
 
@@ -234,7 +237,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Змінилась кількість продажів у каталозі — оновлюємо сторінки
-  await invalidateCatalog();
+  await catalogChanged();
   const mailTo = contact.email || user?.email;
   const numbers = orders.map((o) => o.number);
   const related = (o: StoredOrder) => numbers.filter((n) => n !== o.number);

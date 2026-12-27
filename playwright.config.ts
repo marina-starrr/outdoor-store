@@ -38,8 +38,22 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Edge"], channel: "msedge", viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec/ },
+    { name: "desktop", use: { ...devices["Desktop Edge"], channel: "msedge", viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec|publish\.spec|promo-admin\.spec/ },
     { name: "mobile", use: { channel: "msedge", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, testMatch: /mobile\.spec/ },
+    // Міняють налаштування для всього сайту (режим оновлення, смужка й акція) — лише після решти тестів
+    {
+      name: "publish",
+      use: { ...devices["Desktop Edge"], channel: "msedge", viewport: { width: 1440, height: 900 } },
+      testMatch: /publish\.spec/,
+      dependencies: ["desktop", "mobile"],
+    },
+    // Збереження смужки перебудовує весь сайт — це зіпсувало б перевірку «ще не видно» в publish.spec
+    {
+      name: "promo",
+      use: { ...devices["Desktop Edge"], channel: "msedge", viewport: { width: 1440, height: 900 } },
+      testMatch: /promo-admin\.spec/,
+      dependencies: ["publish"],
+    },
   ],
   webServer: {
     command: `node node_modules/next/dist/bin/next start -p ${PORT}`,
@@ -57,6 +71,9 @@ export default defineConfig({
       ADMIN_EMAILS: `${E2E_ADMIN_EMAIL},${E2E_HELPER_ADMIN_EMAIL}`,
       // Довідник міст — локальний файл, без запитів до Нової пошти
       NP_CITIES_FIXTURE: join(process.cwd(), "tests", "fixtures", "np-cities.json"),
+      // Зміни в адмінці видно одразу (як перевіряє більшість тестів); режим «кнопкою»
+      // перевіряє tests/e2e/publish.spec.ts, перемикаючи налаштування
+      FC_PUBLISH_DEFAULT: "auto",
     },
   },
 });

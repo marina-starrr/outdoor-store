@@ -9,9 +9,11 @@ import CartDrawer from "./components/CartDrawer";
 import ChatWidget from "./components/ChatWidget";
 import { ListsProvider } from "./components/Lists";
 import { NotificationsProvider } from "./components/Notifications";
+import { PromoProvider } from "./components/free-shipping";
 import SiteAnalytics from "./components/SiteAnalytics";
 import { getCatalogVersion } from "./lib/server/catalog";
 import { categoriesReady } from "./lib/server/categories";
+import { getPromo } from "./lib/server/site-settings";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./lib/site";
 import "./globals.css";
 
@@ -43,10 +45,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Каталогу в layout немає: кожна сторінка передає лише свої товари (CatalogSeed),
   // увесь каталог браузер довантажує з /api/catalog/<версія> (див. Catalog.tsx)
   // Категорії (з бази, додані в адмінці) — у довідник сервера й браузера
-  const [catalogVersion, categories] = await Promise.all([getCatalogVersion(), categoriesReady()]);
+  // Смужка над сайтом і акція доставки (з адмінки) — у шапку й кошик кожної сторінки
+  const [catalogVersion, categories, promo] = await Promise.all([getCatalogVersion(), categoriesReady(), getPromo()]);
   return (
     <html lang="uk" className={`${manrope.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <PromoProvider value={promo}>
         <CategoriesProvider categories={categories}>
         <CatalogProvider version={catalogVersion}>
           <AuthProvider>
@@ -70,6 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </AuthProvider>
         </CatalogProvider>
         </CategoriesProvider>
+        </PromoProvider>
       </body>
     </html>
   );
